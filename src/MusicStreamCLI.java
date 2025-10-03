@@ -427,37 +427,44 @@ public class MusicStreamCLI {
         }
     }
 
-    private void deleteArtist() { //DELETE Artist by composite PK. User option for show list before entry.
-        System.out.print("Type 'list' to view artists first, or press Enter to continue (or 'q' to cancel): "); //User show list option.
-        String s = in.nextLine().trim();
-        if (isCancel(s)) { System.out.println("(Operation cancelled)\n"); return; } //User can cancel.
-        if (s.equalsIgnoreCase("list")) { //Show list if requested
-            listArtists(); //Call to listArtists method. (re-use)
+    private void deleteArtist() { //DELETE Artist by composite PK. Clear prompts + list affordance.
+        String stage; //PK part 1
+        while (true) { //Loop so user can type 'list' and come back
+            String s = readLineOrCancel("Enter StageName to delete (type 'list' to list artists; or 'q' to cancel): "); //Explicit delete prompt
+            if (s == null) return; //User quit.
+            if (s.equalsIgnoreCase("list")) { listArtists(); continue; } //Show current rows, then re-prompt
+            if (!s.isBlank()) { stage = s; break; } //Got a value
+            System.out.println("Value is required. Try again."); //Empty -> reprompt
         }
 
-        String stage = readNonEmptyOrCancel("Artist StageName (to delete)"); //User prompt for StageName. First PK.
-        if (stage == null) return;
-        java.sql.Date debut = readDateOrCancel("Artist DebutDate (YYYY-MM-DD)"); //User prompt for DebutDate Second PK.
-        if (debut == null) return;
+        java.sql.Date debut; //PK part 2
+        while (true) { //Same pattern for date
+            String s = readLineOrCancel("Enter DebutDate YYYY-MM-DD (type 'list' to list artists; or 'q' to cancel): "); //Explicit delete prompt
+            if (s == null) return; //User quit.
+            if (s.equalsIgnoreCase("list")) { listArtists(); continue; } //Show table, then re-prompt
+            try { debut = java.sql.Date.valueOf(s.trim()); break; } //Strict parse
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad date -> reprompt
+        }
 
-        System.out.println("WARNING: Deleting may cascade to related rows (RecordedBy/PerformedBy)."); //User cascade reminder print out.
-        printReview(new String[][]{  //Display summary for user before committing.
+        System.out.println("WARNING: Deleting may cascade to related rows (RecordedBy/PerformedBy)."); //Cascade reminder
+        printReview(new String[][]{ //Display summary for user before committing.
                 {"StageName", stage},
                 {"DebutDate", debut.toString()}
         });
         if (!confirmProceed("Delete this artist?")) return; //Require user confirmation.
 
-        final String sql = "DELETE FROM Artist WHERE StageName=? AND DebutDate=?"; //SQL statement to delete with composite PK entered.
-        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared statement for delete.
-            ps.setString(1, stage); //Bind StageName.
+        final String sql = "DELETE FROM Artist WHERE StageName=? AND DebutDate=?"; //SQL statement using composite PK
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared statement for delete
+            ps.setString(1, stage); //Bind StageName
             ps.setDate(2, debut); //Bind DebutDate
             int rows = ps.executeUpdate();
-            System.out.println(rows == 1 ? "Artist deleted.\n" : "No matching artist (0 rows deleted).\n"); //User feedback print for deleted.
+            System.out.println(rows == 1 ? "Artist deleted.\n" : "No matching artist (0 rows deleted).\n"); //User feedback print
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql); //Show attempted SQL
-            SqlErrorHandler(e); //User Friendly hints.
+            SqlErrorHandler(e); //User-friendly hints
         }
     }
+
 
     private void albumsMenu() { //Album submenu with classic SQL methods implemented
         while (true) {
@@ -680,45 +687,44 @@ public class MusicStreamCLI {
         }
     }
 
-    private void deleteAlbum() { // DELETE Album by composite PK
-        System.out.print("Type 'list' to view albums first, or press Enter to continue (or 'q' to cancel): ");
-        String s = in.nextLine().trim();
-
-        if (s.isEmpty()) {
-            // User pressed Enter to continue, do nothing
-        } else if (isCancel(s)) {
-            System.out.println("(Operation cancelled)\n");
-            return;
+    private void deleteAlbum() { //DELETE Album by composite PK. Clear prompts + list affordance.
+        String title; //PK part 1
+        while (true) { //Loop so user can type 'list' and come back
+            String s = readLineOrCancel("Enter Album Title to delete (type 'list' to list albums; or 'q' to cancel): "); //Explicit delete prompt
+            if (s == null) return; //User quit.
+            if (s.equalsIgnoreCase("list")) { listAlbums(); continue; } //Show current rows, then re-prompt
+            if (!s.isBlank()) { title = s; break; } //Got a value
+            System.out.println("Value is required. Try again."); //Empty -> reprompt
         }
 
-        if (s.equalsIgnoreCase("list")) {
-            listAlbums();
+        java.sql.Date release; //PK part 2
+        while (true) { //Same pattern for date
+            String s = readLineOrCancel("Enter ReleaseDate YYYY-MM-DD (type 'list' to list albums; or 'q' to cancel): "); //Explicit delete prompt
+            if (s == null) return; //User quit.
+            if (s.equalsIgnoreCase("list")) { listAlbums(); continue; } //Show table, then re-prompt
+            try { release = java.sql.Date.valueOf(s.trim()); break; } //Strict parse
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad date -> reprompt
         }
 
-        String title = readNonEmptyOrCancel("Album Title (to delete)");
-        if (title == null) return;
-
-        java.sql.Date release = readDateOrCancel("Album ReleaseDate (YYYY-MM-DD)");
-        if (release == null) return;
-
-        System.out.println("WARNING: Deleting may cascade to related rows (ProducedBy/RecordedBy/Has).");
-        printReview(new String[][]{
+        System.out.println("WARNING: Deleting may cascade to related rows (ProducedBy/RecordedBy/Has)."); //Cascade reminder
+        printReview(new String[][]{ //Display summary for user before committing.
                 {"Title", title},
                 {"ReleaseDate", release.toString()}
         });
-        if (!confirmProceed("Delete this album?")) return;
+        if (!confirmProceed("Delete this album?")) return; //Require user confirmation.
 
-        final String sql = "DELETE FROM Album WHERE Title=? AND ReleaseDate=?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, title);
-            ps.setDate(2, release);
+        final String sql = "DELETE FROM Album WHERE Title=? AND ReleaseDate=?"; //SQL statement using composite PK
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared statement for delete
+            ps.setString(1, title); //Bind Title
+            ps.setDate(2, release); //Bind ReleaseDate
             int rows = ps.executeUpdate();
-            System.out.println(rows == 1 ? "Album deleted.\n" : "No matching album (0 rows deleted).\n");
+            System.out.println(rows == 1 ? "Album deleted.\n" : "No matching album (0 rows deleted).\n"); //User feedback print
         } catch (SQLException e) {
-            System.err.println("SQL attempted: " + sql);
-            SqlErrorHandler(e);
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            SqlErrorHandler(e); //User-friendly hints
         }
     }
+
 
     private void songsMenu() { //Song submenu with full SQL methods
         while (true) {
@@ -745,171 +751,208 @@ public class MusicStreamCLI {
     }
 
     //Songs SQL methods
-    private void addSong() { //INSERT Song row by PK. Primary composite key: Title + ReleaseDate. Optional: SongWriter, Duration.
+    private void addSong() { //INSERT Song row. Primary composite key: Title + ReleaseDate. Optional: SongWriter, Duration.
         String title = readNonEmptyOrCancel("Song Title"); //Primary key part 1
-        if (title == null) return; //User cancelled
+        if (title == null) return;
 
         java.sql.Date release = readDateOrCancel("Song ReleaseDate"); //Primary key part 2
-        if (release == null) return; //User cancelled
+        if (release == null) return;
 
-        System.out.print("Songwriter (optional; Enter = NULL; or 'q' to cancel): "); //Optional Songwriter
-        String swInput = in.nextLine(); //Read raw input
-        if (isCancel(swInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel mid-entry
-        String songwriter = (swInput.trim().isEmpty() || swInput.equalsIgnoreCase("NULL")) ? null : swInput.trim(); //Normalize to NULL or value
+        System.out.print("Songwriter (optional; Enter = NULL; or 'q' to cancel): "); //Optional songwriter
+        String swInput = in.nextLine(); //Raw input
+        if (isCancel(swInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel
+        String songWriter = swInput.trim().isEmpty() || swInput.equalsIgnoreCase("null") ? null : swInput.trim(); //Normalize
 
-        System.out.print("Duration (optional; format HH:MM:SS; Enter = NULL; or 'q' to cancel): "); //Optional Duration
-        String durInput = in.nextLine(); //Read raw input
-        if (isCancel(durInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel mid-entry
-        java.sql.Time duration = null; //Holder for parsed time
-        if (!durInput.trim().isEmpty() && !durInput.equalsIgnoreCase("NULL")) { //Parse only if provided and not "NULL"
-            try { duration = java.sql.Time.valueOf(durInput.trim()); } //Parse HH:MM:SS
-            catch (IllegalArgumentException e) { System.out.println("Invalid time format. Use HH:MM:SS.\n"); return; } //Bad format -> stop
+        System.out.print("Duration (optional; format HH:MM:SS; Enter = NULL; or 'q' to cancel): "); //Optional duration
+        String durInput = in.nextLine(); //Raw input
+        if (isCancel(durInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel
+        java.sql.Time duration = null; //Nullable
+        if (!durInput.trim().isEmpty() && !durInput.equalsIgnoreCase("null")) { //Only parse if non-empty and not "null"
+            try { duration = java.sql.Time.valueOf(durInput.trim()); } //Parse to HH:MM:SS
+            catch (IllegalArgumentException e) { System.out.println("Invalid time format. Use HH:MM:SS.\n"); return; } //Bad time -> abort
         }
 
         printReview(new String[][]{ //Display summary for user before committing.
                 {"Title", title},
                 {"ReleaseDate", release.toString()},
-                {"Songwriter", songwriter == null ? "" : songwriter},
+                {"Songwriter", songWriter == null ? "" : songWriter},
                 {"Duration", duration == null ? "" : duration.toString()}
         });
-        if (!confirmProceed("Insert this song?")) return; //Require user confirmation.
+        if (!confirmProceed("Insert this song?")) return; //Require confirmation
 
-        final String insSong = "INSERT INTO Song (Title, ReleaseDate, SongWriter, Duration) VALUES (?, ?, ?, ?)"; //SQL Insert statement
-        try (PreparedStatement ps = conn.prepareStatement(insSong)) { //Prepared statement
+        final String insertSong = "INSERT INTO Song (Title, ReleaseDate, SongWriter, Duration) VALUES (?, ?, ?, ?)"; //Insert SQL
+        try (PreparedStatement ps = conn.prepareStatement(insertSong)) { //Prepared statement
             ps.setString(1, title); //Bind Title
             ps.setDate(2, release); //Bind ReleaseDate
-            if (songwriter == null) ps.setNull(3, Types.VARCHAR); else ps.setString(3, songwriter); //Bind Songwriter/NULL
+            if (songWriter == null) ps.setNull(3, Types.VARCHAR); else ps.setString(3, songWriter); //Bind Songwriter/NULL
             if (duration == null)  ps.setNull(4, Types.TIME);     else ps.setTime(4, duration);     //Bind Duration/NULL
             int rows = ps.executeUpdate(); //Execute insert
-            System.out.println(rows == 1 ? "Song inserted.\n" : "No rows inserted.\n"); //User feedback
-            if (rows != 1) return; //Stop if insert failed
+            System.out.println(rows == 1 ? "Song inserted.\n" : "No rows inserted.\n"); //Feedback
         } catch (SQLException e) {
-            System.err.println("SQL attempted: " + insSong); //Show attempted SQL
-            SqlErrorHandler(e); //User-friendly hinting
-            return; //Stop wizard on error
+            System.err.println("SQL attempted: " + insertSong); //Show attempted SQL
+            SqlErrorHandler(e); //Hints
+            return; //Stop wizard on song insert failure
         }
 
-        //Option to link: Song to Artist (PerformedBy)
-        System.out.print("Link this song to an Artist now? [y/N]: "); //Prompt user
-        String yn = in.nextLine().trim(); //Read yes/no
-        if (yn.equalsIgnoreCase("y") || yn.equalsIgnoreCase("yes")) { //Proceed only if yes
-            String stage; //Artist StageName (PK part 1)
-            while (true) { //Loop so user can type 'list'
-                String s = readLineOrCancel("Artist StageName (type 'list' to list artists; or 'q' to skip): "); //Prompt + list + skip
-                if (s == null) { stage = null; break; } //Skip linking
-                if (s.equalsIgnoreCase("list")) { listArtists(); continue; } //Show artists then re-prompt
-                stage = s.trim(); //Normalize
-                if (!stage.isEmpty()) break; //Got value
+        // --- Link to Artist (PerformedBy) ---
+        System.out.print("Link this song to an Artist now? [y/N]: "); //Offer link step
+        String linkArtistAns = in.nextLine().trim(); //Read answer
+        if (linkArtistAns.equalsIgnoreCase("y") || linkArtistAns.equalsIgnoreCase("yes")) { //If yes…
+            String aStage = null; //StageName holder
+            // StageName prompt with list affordance
+            while (true) { //Loop to allow 'list' or re-entry
+                System.out.print("Artist StageName (type 'list' to list artists; or 'q' to skip): "); //Plain prompt (no helper -> no duplicate text)
+                String s = in.nextLine().trim(); //Raw input
+                if (s.equalsIgnoreCase("q")) { aStage = null; break; } //Skip link
+                if (s.equalsIgnoreCase("list")) { listArtists(); continue; } //Show list then re-prompt
+                if (!s.isBlank()) { aStage = s; break; } //Got a value
                 System.out.println("Value is required. Try again."); //Empty -> re-prompt
             }
-            if (stage != null) { //If not skipped
-                java.sql.Date debut; //Artist DebutDate (PK part 2)
-                while (true) { //Loop so user can type 'list'
-                    String s = readLineOrCancel("Artist DebutDate YYYY-MM-DD (type 'list' to list artists; or 'q' to skip): "); //Prompt
-                    if (s == null) { debut = null; break; } //Skip linking
-                    if (s.equalsIgnoreCase("list")) { listArtists(); continue; } //Show list then re-prompt
-                    try { debut = java.sql.Date.valueOf(s.trim()); break; } //Strict parse
-                    catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad format
+
+            if (aStage != null) { //Only continue if not skipped
+                java.sql.Date aDebut = null; //Debut date holder
+                while (true) { //Loop for date with re-prompt
+                    System.out.print("Artist DebutDate YYYY-MM-DD (or 'q' to skip): "); //Plain prompt
+                    String s = in.nextLine().trim(); //Raw input
+                    if (s.equalsIgnoreCase("q")) { aDebut = null; break; } //Skip link
+                    try { aDebut = java.sql.Date.valueOf(s); break; } //Strict parse
+                    catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad date
                 }
-                if (debut != null) { //Do the link
-                    final String insPB = "INSERT INTO PerformedBy (SongTitle, SongDate, ArtistName, ArtistDebut) VALUES (?, ?, ?, ?)"; //Insert link
-                    try (PreparedStatement ps = conn.prepareStatement(insPB)) { //Prepared statement
-                        ps.setString(1, title); //Bind SongTitle
-                        ps.setDate(2, release); //Bind SongDate
-                        ps.setString(3, stage); //Bind ArtistName
-                        ps.setDate(4, debut);   //Bind ArtistDebut
-                        ps.executeUpdate(); //Execute
-                        System.out.println("Linked to artist.\n"); //Success
+
+                if (aDebut != null) { //Only try link if we have both parts
+                    // Pre-check existence of the artist (FK)
+                    final String chkArtist = "SELECT 1 FROM Artist WHERE StageName=? AND DebutDate=?"; //Existence check
+                    boolean artistExists = false; //Flag
+                    try (PreparedStatement check = conn.prepareStatement(chkArtist)) { //Prepared check
+                        check.setString(1, aStage); //Bind StageName
+                        check.setDate(2, aDebut);   //Bind DebutDate
+                        try (ResultSet rs = check.executeQuery()) { artistExists = rs.next(); } //Exists if any row
                     } catch (SQLException e) {
-                        System.err.println("SQL attempted: " + insPB); //Show attempted SQL
-                        SqlErrorHandler(e); //FK/duplicate handled here
+                        System.err.println("SQL attempted: " + chkArtist); //Show attempted SQL
+                        SqlErrorHandler(e); //Hints
                     }
-                }
-            }
-        }
 
-        //Optional to link: Song to Album (Has track)
-        System.out.print("Add this song to an Album (track) now? [y/N]: "); //Prompt user
-        yn = in.nextLine().trim(); //Read yes/no
-        if (yn.equalsIgnoreCase("y") || yn.equalsIgnoreCase("yes")) { //Proceed only if yes
-            String albumTitle; //Album Title (PK part 1)
-            while (true) { //Loop with list
-                String s = readLineOrCancel("Album Title (type 'list' to list albums; or 'q' to skip): "); //Prompt
-                if (s == null) { albumTitle = null; break; } //Skip linking
-                if (s.equalsIgnoreCase("list")) { listAlbums(); continue; } //Show albums then re-prompt
-                albumTitle = s.trim(); //Normalize
-                if (!albumTitle.isEmpty()) break; //Got value
-                System.out.println("Value is required. Try again."); //Empty -> re-prompt
-            }
-            if (albumTitle != null) { //If not skipped
-                java.sql.Date albumDate; //Album ReleaseDate (PK part 2)
-                while (true) {
-                    String s = readLineOrCancel("Album ReleaseDate YYYY-MM-DD (type 'list' to list albums; or 'q' to skip): "); //Prompt
-                    if (s == null) { albumDate = null; break; } //Skip linking
-                    if (s.equalsIgnoreCase("list")) { listAlbums(); continue; } //Show list then re-prompt
-                    try { albumDate = java.sql.Date.valueOf(s.trim()); break; } //Strict parse
-                    catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad format
-                }
-                if (albumDate != null) { //Need track #
-                    Integer track = readIntOrCancel("TrackNumber (or 'q' to skip)"); //Track number entry (nullable to skip)
-                    if (track != null) { //If provided
-                        final String insHas = "INSERT INTO Has (AlbumTitle, AlbumDate, SongTitle, SongDate, TrackNumber) VALUES (?, ?, ?, ?, ?)"; //Insert link
-                        try (PreparedStatement ps = conn.prepareStatement(insHas)) {
-                            ps.setString(1, albumTitle); //Bind AlbumTitle
-                            ps.setDate(2, albumDate);    //Bind AlbumDate
-                            ps.setString(3, title);      //Bind SongTitle
-                            ps.setDate(4, release);      //Bind SongDate
-                            ps.setInt(5, track);         //Bind TrackNumber
-                            ps.executeUpdate(); //Execute
-                            System.out.println("Added to album.\n"); //Success
+                    if (!artistExists) { //No artist found -> instruct user clearly
+                        System.out.println("Artist not found. Add it first (Artists -> Add artist), then link later via Songs.\n"); //Clear guidance with arrows
+                    } else {
+                        final String insPB = "INSERT INTO PerformedBy (SongTitle, SongDate, ArtistName, ArtistDebut) VALUES (?, ?, ?, ?)"; //Link SQL
+                        try (PreparedStatement ps = conn.prepareStatement(insPB)) { //Prepared statement
+                            ps.setString(1, title);  //Bind SongTitle
+                            ps.setDate(2, release);  //Bind SongDate
+                            ps.setString(3, aStage); //Bind ArtistName
+                            ps.setDate(4, aDebut);   //Bind ArtistDebut
+                            ps.executeUpdate(); //Execute link
+                            System.out.println("Linked to artist.\n"); //Feedback
                         } catch (SQLException e) {
-                            System.err.println("SQL attempted: " + insHas); //Show attempted SQL
-                            SqlErrorHandler(e); //FK/duplicate handled here
+                            System.err.println("SQL attempted: " + insPB); //Show attempted SQL
+                            SqlErrorHandler(e); //Hints
                         }
                     }
                 }
             }
         }
 
-        //Option to link: Song to Genre (BelongsTo)
-        System.out.print("Assign a Genre to this song now? [y/N]: "); //Prompt user
-        yn = in.nextLine().trim(); //Read yes/no
-        if (yn.equalsIgnoreCase("y") || yn.equalsIgnoreCase("yes")) { //Proceed only if yes
-            String genre; //Genre Name (PK)
-            while (true) { //Loop so user can type 'list'
-                String s = readLineOrCancel("Genre Name (type 'list' to list genres; or 'q' to skip): "); //Prompt
-                if (s == null) { genre = null; break; } //Skip linking
-                if (s.equalsIgnoreCase("list")) { //Inline minimal list.
-                    final String sqlList = "SELECT Name FROM Genre ORDER BY Name"; //SQL list
-                    final int w = 30; //Width
-                    System.out.printf("%-" + w + "s%n", "Name"); //Header
-                    System.out.println("-".repeat(w)); //Rule
-                    try (PreparedStatement ps = conn.prepareStatement(sqlList);
-                         ResultSet rs = ps.executeQuery()) {
-                        boolean any = false; //Track emptiness
-                        while (rs.next()) { any = true; System.out.printf("%-" + w + "s%n", rs.getString("Name")); } //Rows
-                        if (!any) System.out.println("(no rows)"); //Empty
+        // --- Add to Album (Has) ---
+        System.out.print("Add this song to an Album (track) now? [y/N]: "); //Offer track link
+        String linkAlbumAns = in.nextLine().trim(); //Read answer
+        if (linkAlbumAns.equalsIgnoreCase("y") || linkAlbumAns.equalsIgnoreCase("yes")) { //If yes…
+            String alTitle = null; //Album title
+            while (true) { //Loop to allow 'list'
+                System.out.print("Album Title (type 'list' to list albums; or 'q' to skip): "); //Plain prompt
+                String s = in.nextLine().trim(); //Raw input
+                if (s.equalsIgnoreCase("q")) { alTitle = null; break; } //Skip
+                if (s.equalsIgnoreCase("list")) { listAlbums(); continue; } //List then re-prompt
+                if (!s.isBlank()) { alTitle = s; break; } //Value ok
+                System.out.println("Value is required. Try again."); //Empty
+            }
+
+            if (alTitle != null) { //Continue only if not skipped
+                java.sql.Date alRelease = null; //Album date
+                while (true) { //Date loop
+                    System.out.print("Album ReleaseDate YYYY-MM-DD (or 'q' to skip): "); //Plain prompt
+                    String s = in.nextLine().trim(); //Raw input
+                    if (s.equalsIgnoreCase("q")) { alRelease = null; break; } //Skip
+                    try { alRelease = java.sql.Date.valueOf(s); break; } //Parse
+                    catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad date
+                }
+
+                Integer track = null; //Track number
+                while (alRelease != null) { //Only ask for track if album date present
+                    String s = readLineOrCancel("TrackNumber (positive integer; or 'q' to skip): "); //Use helper to allow cancel/skip
+                    if (s == null) { track = null; break; } //Skip
+                    try {
+                        int t = Integer.parseInt(s.trim()); //Parse int
+                        if (t <= 0) { System.out.println("TrackNumber must be positive."); continue; } //Validate positive
+                        track = t; break; //OK
+                    } catch (NumberFormatException nfe) { System.out.println("Invalid integer. Try again."); } //Bad int
+                }
+
+                if (alRelease != null && track != null) { //Have all album link parts
+                    // Pre-check album exists (FK)
+                    final String chkAlbum = "SELECT 1 FROM Album WHERE Title=? AND ReleaseDate=?"; //Existence check
+                    boolean albumExists = false; //Flag
+                    try (PreparedStatement check = conn.prepareStatement(chkAlbum)) { //Prepared check
+                        check.setString(1, alTitle);  //Bind Title
+                        check.setDate(2, alRelease);  //Bind ReleaseDate
+                        try (ResultSet rs = check.executeQuery()) { albumExists = rs.next(); } //Exists?
                     } catch (SQLException e) {
-                        System.err.println("SQL attempted: " + sqlList); //Show attempted SQL
+                        System.err.println("SQL attempted: " + chkAlbum); //Show attempted SQL
                         SqlErrorHandler(e); //Hints
                     }
-                    continue; //Re-prompt after listing
+
+                    if (!albumExists) { //No album -> instruct user
+                        System.out.println("Album not found. Add it first (Albums -> Add album), then link later via Songs.\n"); //Clear guidance with arrows
+                    } else {
+                        final String insHas = "INSERT INTO Has (AlbumTitle, AlbumDate, SongTitle, SongDate, TrackNumber) VALUES (?, ?, ?, ?, ?)"; //Link SQL
+                        try (PreparedStatement ps = conn.prepareStatement(insHas)) { //Prepared statement
+                            ps.setString(1, alTitle);   //Bind AlbumTitle
+                            ps.setDate(2, alRelease);   //Bind AlbumDate
+                            ps.setString(3, title);     //Bind SongTitle
+                            ps.setDate(4, release);     //Bind SongDate
+                            ps.setInt(5, track);        //Bind TrackNumber
+                            ps.executeUpdate(); //Execute link
+                            System.out.println("Added to album (track).\n"); //Feedback
+                        } catch (SQLException e) {
+                            System.err.println("SQL attempted: " + insHas); //Show attempted SQL
+                            SqlErrorHandler(e); //Hints
+                        }
+                    }
                 }
-                genre = s.trim(); //Normalize
-                if (!genre.isEmpty()) break; //Got value
-                System.out.println("Value is required. Try again."); //Empty -> re-prompt
             }
-            if (genre != null) { //If not skipped
-                final String insBel = "INSERT INTO BelongsTo (SongTitle, SongDate, GenreName) VALUES (?, ?, ?)"; //Insert link
-                try (PreparedStatement ps = conn.prepareStatement(insBel)) {
-                    ps.setString(1, title); //Bind SongTitle
-                    ps.setDate(2, release); //Bind SongDate
-                    ps.setString(3, genre); //Bind GenreName
-                    ps.executeUpdate(); //Execute
-                    System.out.println("Genre assigned.\n"); //Success
+        }
+
+        // --- Tag with Genre (BelongsTo) ---
+        System.out.print("Tag this song with a Genre now? [y/N]: "); //Offer tag step
+        String tagAns = in.nextLine().trim(); //Read answer
+        if (tagAns.equalsIgnoreCase("y") || tagAns.equalsIgnoreCase("yes")) { //If yes…
+            System.out.print("Genre Name (or 'q' to skip): "); //Plain prompt (no list yet, to avoid dependency)
+            String g = in.nextLine().trim(); //Raw input
+            if (!g.equalsIgnoreCase("q") && !g.isBlank()) { //Proceed if not skipped
+                // Pre-check genre exists (FK)
+                final String chkGenre = "SELECT 1 FROM Genre WHERE Name=?"; //Existence check
+                boolean genreExists = false; //Flag
+                try (PreparedStatement check = conn.prepareStatement(chkGenre)) { //Prepared check
+                    check.setString(1, g); //Bind Name
+                    try (ResultSet rs = check.executeQuery()) { genreExists = rs.next(); } //Exists?
                 } catch (SQLException e) {
-                    System.err.println("SQL attempted: " + insBel); //Show attempted SQL
-                    SqlErrorHandler(e); //FK/duplicate handled here
+                    System.err.println("SQL attempted: " + chkGenre); //Show attempted SQL
+                    SqlErrorHandler(e); //Hints
+                }
+
+                if (!genreExists) { //No genre -> instruct user
+                    System.out.println("Genre not found. Add it first (Genres -> Add genre), then tag later via Songs.\n"); //Clear guidance with arrows
+                } else {
+                    final String insBelongs = "INSERT INTO BelongsTo (SongTitle, SongDate, GenreName) VALUES (?, ?, ?)"; //Tag SQL
+                    try (PreparedStatement ps = conn.prepareStatement(insBelongs)) { //Prepared statement
+                        ps.setString(1, title);   //Bind SongTitle
+                        ps.setDate(2, release);   //Bind SongDate
+                        ps.setString(3, g);       //Bind GenreName
+                        ps.executeUpdate(); //Execute tag
+                        System.out.println("Tagged with genre.\n"); //Feedback
+                    } catch (SQLException e) {
+                        System.err.println("SQL attempted: " + insBelongs); //Show attempted SQL
+                        SqlErrorHandler(e); //Hints
+                    }
                 }
             }
         }
@@ -1153,43 +1196,48 @@ public class MusicStreamCLI {
         }
     }
 
-    private void deleteSong() { // DELETE Song by composite PK
-        System.out.print("Type 'list' to view songs first, or press Enter to continue (or 'q' to cancel): ");
-        String s = in.nextLine().trim();
-        if (s.equalsIgnoreCase("list")) {
-            listSongs(); // reuse listing
-        } else if (isCancel(s)) {
-            System.out.println("(Operation cancelled)\n");
-            return;
+    private void deleteSong() { //DELETE Song by composite PK. Clear prompts + list affordance.
+        // Ask for Title with option to list or cancel
+        String title; //PK part 1
+        while (true) { //Loop so user can type 'list' and come back
+            String s = readLineOrCancel("Enter Song Title to delete (type 'list' to list songs; or 'q' to cancel): "); //Explicit delete prompt
+            if (s == null) return; //User quit.
+            if (s.equalsIgnoreCase("list")) { listSongs(); continue; } //Show current rows, then re-prompt
+            if (!s.isBlank()) { title = s; break; } //Got a value
+            System.out.println("Value is required. Try again."); //Empty -> reprompt
         }
 
-        // Composite PK inputs
-        String title = readNonEmptyOrCancel("Song Title (to delete)");
-        if (title == null) return;
-        java.sql.Date release = readDateOrCancel("Song ReleaseDate (YYYY-MM-DD)");
-        if (release == null) return;
+        // Ask for ReleaseDate with option to list or cancel
+        java.sql.Date release; //PK part 2
+        while (true) { //Same pattern for date
+            String s = readLineOrCancel("Enter ReleaseDate YYYY-MM-DD (type 'list' to list songs; or 'q' to cancel): "); //Explicit delete prompt
+            if (s == null) return; //User quit.
+            if (s.equalsIgnoreCase("list")) { listSongs(); continue; } //Show table, then re-prompt
+            try { release = java.sql.Date.valueOf(s.trim()); break; } //Strict parse
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad date -> reprompt
+        }
 
-        System.out.println("WARNING: Deleting may cascade to related rows (PerformedBy/Has/BelongsTo).");
-        printReview(new String[][]{
+        // Warn about cascades and confirm
+        System.out.println("WARNING: Deleting may cascade to related rows (PerformedBy/Has/BelongsTo)."); //Cascade reminder
+        printReview(new String[][]{ //Display summary for user before committing.
                 {"Title", title},
                 {"ReleaseDate", release.toString()}
         });
-        if (!confirmProceed("Delete this song?")) return;
+        if (!confirmProceed("Delete this song?")) return; //Require user confirmation.
 
-        final String sql = "DELETE FROM Song WHERE Title = ? AND ReleaseDate = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, title);
-            ps.setDate(2, release);
-
+        // Execute DELETE
+        final String sql = "DELETE FROM Song WHERE Title = ? AND ReleaseDate = ?"; //SQL statement using composite PK
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared statement for delete
+            ps.setString(1, title); //Bind Title
+            ps.setDate(2, release); //Bind ReleaseDate
             int rows = ps.executeUpdate();
-            System.out.println(rows == 1
-                    ? "Song deleted.\n"
-                    : "No matching song (0 rows deleted).\n");
+            System.out.println(rows == 1 ? "Song deleted.\n" : "No matching song (0 rows deleted).\n"); //User feedback print
         } catch (SQLException e) {
-            System.err.println("SQL attempted: " + sql);
-            SqlErrorHandler(e);
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            SqlErrorHandler(e); //User-friendly hints
         }
     }
+
 
     private void producersMenu() { //Placeholder submenu for Producer.
         while (true) {
@@ -1349,40 +1397,33 @@ public class MusicStreamCLI {
         }
     }
 
-    private void deleteProducer() {
-        System.out.print("Type 'list' to view producers first, or press Enter to continue (or 'q' to cancel): ");
-        String s = in.nextLine().trim();
-
-        if (s.isEmpty()) {
-            // continue without showing list
-        } else if (isCancel(s)) {
-            System.out.println("(Operation cancelled)\n");
-            return;
+    private void deleteProducer() { //DELETE Producer by PK. Clear prompt + list affordance.
+        String name; //PK (single column)
+        while (true) { //Loop so user can type 'list' and come back
+            String s = readLineOrCancel("Enter Producer Name to delete (type 'list' to list producers; or 'q' to cancel): "); //Explicit delete prompt
+            if (s == null) return; //User quit.
+            if (s.equalsIgnoreCase("list")) { listProducers(); continue; } //Show current rows, then re-prompt
+            if (!s.isBlank()) { name = s; break; } //Got a value
+            System.out.println("Value is required. Try again."); //Empty -> reprompt
         }
 
-        if (s.equalsIgnoreCase("list")) {
-            listProducers();
-        }
-
-        String name = readNonEmptyOrCancel("Producer Name to delete");
-        if (name == null) return;
-
-        System.out.println("WARNING: Deleting may cascade to related rows (ProducedBy).");
-        printReview(new String[][]{
+        System.out.println("WARNING: Deleting may cascade to related rows (ProducedBy)."); //Cascade reminder
+        printReview(new String[][]{ //Display summary for user before committing.
                 {"Name", name}
         });
-        if (!confirmProceed("Delete this producer?")) return;
+        if (!confirmProceed("Delete this producer?")) return; //Require user confirmation.
 
-        final String sql = "DELETE FROM Producer WHERE Name = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, name);
+        final String sql = "DELETE FROM Producer WHERE Name = ?"; //SQL statement
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared statement for delete
+            ps.setString(1, name); //Bind Name
             int rows = ps.executeUpdate();
-            System.out.println(rows == 1 ? "Producer deleted.\n" : "No matching producer (0 rows deleted).\n");
+            System.out.println(rows == 1 ? "Producer deleted.\n" : "No matching producer (0 rows deleted).\n"); //User feedback print
         } catch (SQLException e) {
-            System.err.println("SQL attempted: " + sql);
-            SqlErrorHandler(e);
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            SqlErrorHandler(e); //User-friendly hints
         }
     }
+
 
     private void genresMenu() { //Placeholder submenu for Genre
         while (true) {
