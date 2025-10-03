@@ -1,3 +1,11 @@
+/**
+ * SER322 - Group 4 - Deliverable 4 - CLI UI menu and submenu setup
+ * @authors Julie De La Rosa, Shazeb Mallick, Ben Kelleher, Joseph Jernigan
+ * @version 1.1 Oct. 1, 2025
+ *
+ *
+ */
+
 package ser322;
 
 import java.sql.Connection;
