@@ -1,3 +1,12 @@
+/**
+ * Utility methods shared across menus in the MusicStreamCLI application.
+ *
+ * Provides helper functions for:
+ * - Handling user input (cancel, required fields, dates, integers, etc.)
+ * - Printing confirmation prompts and reviews
+ * - Displaying SQL error messages
+ */
+
 package ser322;
 
 import java.sql.SQLException;

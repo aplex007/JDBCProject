@@ -66,7 +66,6 @@ public class MusicStreamCLI {
 
             conn.setAutoCommit(true);
 
-// 👇 make sure this is here
             conn.setCatalog("Music Stream");
 
 

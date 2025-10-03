@@ -1,3 +1,11 @@
+/**
+ * UtilityMenu provides diagnostic and administrative options
+ * within the MusicStreamCLI application.
+ *
+ * This menu is primarily for troubleshooting and verifying
+ * that the CLI is properly connected to the MySQL server.
+ */
+
 package ser322;
 
 import java.sql.*;
