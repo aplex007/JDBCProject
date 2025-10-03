@@ -1,3 +1,12 @@
+/**
+ * RelationshipMenu manages the relationship tables
+ * in the MusicStreamCLI database application.
+ *
+ * This menu allows users to create, view, and delete associations
+ * between core entities, reflecting how they connect in the music
+ * streaming domain.
+ */
+
 package ser322;
 
 import java.sql.Connection;
@@ -7,7 +16,6 @@ public class RelationshipMenu {
     private final Connection conn;
     private final Scanner in;
 
-    // ✅ Add this constructor
     public RelationshipMenu(Connection conn, Scanner in) {
         this.conn = conn;
         this.in = in;
