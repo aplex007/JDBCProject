@@ -98,13 +98,34 @@ public class GenreMenu {
 
     }
     private void listGenres(){
+        final String sql = "SELECT Name FROM Genre ORDER BY Name"; //SQL select
+        final int w1 = 0; //Column width
 
+        System.out.printf("%-" + w1 + "s%n", "Name"); //Header
+        System.out.println("-".repeat(w1)); //Rule line
+
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            boolean any = false;
+            while (rs.next()) { //Iterate rows
+                any = true;
+                String name = rs.getString("Name");
+                System.out.printf("%-" + w1 + "s%n", name == null ? "" : name);
+            }
+            if (!any) System.out.println("(no rows)"); //No data
+            System.out.println();
+
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
     private void searchGenres(){
-
+        //need to implement 
     }
     private void deleteGenre(){
-
+        //need to implement
     }
 
 }
