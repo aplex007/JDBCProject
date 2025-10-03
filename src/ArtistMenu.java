@@ -1,0 +1,276 @@
+package ser322;
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class ArtistMenu {
+    private final Connection conn;
+    private final Scanner in;
+
+    public ArtistMenu(Connection conn, Scanner in) {
+        this.conn = conn;
+        this.in = in;
+    }
+
+    public void show() {
+        while (true) {
+            System.out.println("-- Artists --");
+            System.out.println("1) Add artist");
+            System.out.println("2) Edit artist");
+            System.out.println("3) List artists");
+            System.out.println("4) Search artists");
+            System.out.println("5) Delete artist");
+            System.out.println("0) Back");
+            System.out.print("Choose: ");
+            String c = in.nextLine().trim();
+            System.out.println();
+            switch (c) {
+                case "1" -> addArtist();
+                case "2" -> editArtist();
+                case "3" -> listArtists();
+                case "4" -> searchArtists();
+                case "5" -> deleteArtist();
+                case "0" -> { return; }
+                default -> System.out.println("Invalid choice.");
+            }
+        }
+    }
+
+    // -------------------
+    // CRUD + Search
+    // -------------------
+
+    private void addArtist() {
+        String stage = Utils.readNonEmptyOrCancel(in, "Artist StageName");
+        if (stage == null) return;
+
+        java.sql.Date debut = Utils.readDateOrCancel(in, "Artist DebutDate");
+        if (debut == null) return;
+
+        System.out.print("Artist RealName (optional; Enter = NULL; or 'q' to cancel): ");
+        String rn = in.nextLine();
+        if (Utils.isCancel(rn)) { System.out.println("(Operation cancelled)\n"); return; }
+        String realName = rn.trim().isEmpty() ? null : rn.trim();
+
+        Utils.printReview(new String[][]{
+                {"StageName", stage},
+                {"DebutDate", debut.toString()},
+                {"RealName", (realName == null ? "" : realName)}
+        });
+        if (!Utils.confirmProceed(in, "Insert this artist?")) return;
+
+        final String sql = "INSERT INTO Artist (StageName, DebutDate, RealName) VALUES (?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, stage);
+            ps.setDate(2, debut);
+            if (realName == null) ps.setNull(3, Types.VARCHAR); else ps.setString(3, realName);
+            int rows = ps.executeUpdate();
+            System.out.println(rows == 1 ? "Artist inserted.\n" : "No rows inserted.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
+    private void editArtist() {
+        String oldStage;
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Enter StageName to edit (type 'list' to list all; or 'q' to cancel): ");
+            if (s == null) return;
+            if (s.equalsIgnoreCase("list")) { listArtists(); continue; }
+            if (!s.isBlank()) { oldStage = s; break; }
+            System.out.println("Value is required. Try again.");
+        }
+
+        java.sql.Date oldDebut;
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Enter DebutDate YYYY-MM-DD (type 'list' to list all; or 'q' to cancel): ");
+            if (s == null) return;
+            if (s.equalsIgnoreCase("list")) { listArtists(); continue; }
+            try { oldDebut = java.sql.Date.valueOf(s.trim()); break; }
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); }
+        }
+
+        final String sel = "SELECT StageName, DebutDate, RealName FROM Artist WHERE StageName=? AND DebutDate=?";
+        String currStage = null, currReal = null;
+        java.sql.Date currDebut = null;
+        try (PreparedStatement ps = conn.prepareStatement(sel)) {
+            ps.setString(1, oldStage);
+            ps.setDate(2, oldDebut);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    System.out.println("No matching artist found.\n");
+                    return;
+                }
+                currStage = rs.getString("StageName");
+                currDebut = rs.getDate("DebutDate");
+                currReal  = rs.getString("RealName");
+            }
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sel);
+            Utils.SqlErrorHandler(e);
+            return;
+        }
+
+        System.out.print("New StageName (Enter to keep '" + currStage + "', or 'q' to cancel): ");
+        String s1 = in.nextLine();
+        if (Utils.isCancel(s1)) { System.out.println("(Operation cancelled)\n"); return; }
+        String newStage = s1.trim().isEmpty() ? currStage : s1.trim();
+
+        System.out.print("New DebutDate YYYY-MM-DD (Enter to keep " + currDebut + ", or 'q' to cancel): ");
+        String s2 = in.nextLine();
+        if (Utils.isCancel(s2)) { System.out.println("(Operation cancelled)\n"); return; }
+        java.sql.Date newDebut;
+        if (s2.trim().isEmpty()) newDebut = currDebut;
+        else {
+            try { newDebut = java.sql.Date.valueOf(s2.trim()); }
+            catch (IllegalArgumentException iae) {
+                System.out.println("Invalid date. Use YYYY-MM-DD.\n");
+                return;
+            }
+        }
+
+        System.out.print("New RealName (Enter to keep " +
+                (currReal == null ? "(NULL)" : "'" + currReal + "'")
+                + "; '-' or 'NULL' to set NULL; or 'q' to cancel): ");
+        String s3 = in.nextLine();
+        if (Utils.isCancel(s3)) { System.out.println("(Operation cancelled)\n"); return; }
+        String newReal;
+        boolean setNull = s3.equalsIgnoreCase("-") || s3.equalsIgnoreCase("NULL");
+        if (s3.trim().isEmpty()) newReal = currReal;
+        else if (setNull) newReal = null;
+        else newReal = s3.trim();
+
+        Utils.printReview(new String[][]{
+                {"Old StageName", oldStage},
+                {"Old DebutDate", oldDebut.toString()},
+                {"New StageName", newStage},
+                {"New DebutDate", newDebut.toString()},
+                {"New RealName", (newReal == null ? "" : newReal)}
+        });
+        if (!Utils.confirmProceed(in, "Apply this update?")) return;
+
+        final String upd = "UPDATE Artist SET StageName=?, DebutDate=?, RealName=? WHERE StageName=? AND DebutDate=?";
+        try (PreparedStatement ps = conn.prepareStatement(upd)) {
+            ps.setString(1, newStage);
+            ps.setDate(2, newDebut);
+            if (newReal == null) ps.setNull(3, Types.VARCHAR); else ps.setString(3, newReal);
+            ps.setString(4, oldStage);
+            ps.setDate(5, oldDebut);
+            int rows = ps.executeUpdate();
+            System.out.println(rows == 1 ? "Artist updated.\n" : "No matching row updated.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + upd);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
+    public void listArtists() {
+        final String sql = "SELECT StageName, DebutDate, RealName FROM Artist ORDER BY StageName, DebutDate";
+        final int w1 = 24, w2 = 12, w3 = 24;
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n", "StageName", "DebutDate", "RealName");
+        System.out.println("-".repeat(w1 + w2 + w3 + 4));
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            boolean any = false;
+            while (rs.next()) {
+                any = true;
+                String stage = rs.getString("StageName");
+                Date debut   = rs.getDate("DebutDate");
+                String real  = rs.getString("RealName");
+                System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n",
+                        (stage == null ? "" : stage),
+                        (debut == null ? "" : debut.toString()),
+                        (real == null ? ""  : real));
+            }
+            if (!any) System.out.println("(no rows)");
+            System.out.println();
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
+    private void searchArtists() {
+        String term = Utils.readLineOrCancel(in, "StageName/RealName contains OR DebutDate YYYY-MM-DD (type 'list' to list all; 'q' to cancel): ");
+        if (term == null) return;
+        term = term.trim();
+
+        if (term.equalsIgnoreCase("list")) { listArtists(); return; }
+        if (term.isEmpty()) {
+            System.out.println("(Nothing entered. Type 'list' to show all.)\n");
+            return;
+        }
+
+        boolean byDate = false;
+        java.sql.Date d = null;
+        try { d = java.sql.Date.valueOf(term); byDate = true; }
+        catch (IllegalArgumentException ignore) {}
+
+        final String sql = byDate
+                ? "SELECT StageName, DebutDate, RealName FROM Artist WHERE DebutDate = ? ORDER BY StageName, DebutDate"
+                : "SELECT StageName, DebutDate, RealName FROM Artist WHERE StageName LIKE ? OR RealName LIKE ? ORDER BY StageName, DebutDate";
+
+        final int w1 = 24, w2 = 12, w3 = 24;
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n", "StageName", "DebutDate", "RealName");
+        System.out.println("-".repeat(w1 + w2 + w3 + 4));
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (byDate) {
+                ps.setDate(1, d);
+            } else {
+                String like = "%" + term + "%";
+                ps.setString(1, like);
+                ps.setString(2, like);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                boolean any = false;
+                while (rs.next()) {
+                    any = true;
+                    String stage = rs.getString("StageName");
+                    Date debut   = rs.getDate("DebutDate");
+                    String real  = rs.getString("RealName");
+                    System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n",
+                            (stage == null ? "" : stage),
+                            (debut == null ? "" : debut.toString()),
+                            (real == null ? ""  : real));
+                }
+                if (!any) System.out.println("(no rows)");
+                System.out.println();
+            }
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
+    private void deleteArtist() {
+        System.out.print("Type 'list' to view artists first, or press Enter to continue (or 'q' to cancel): ");
+        String s = in.nextLine().trim();
+        if (Utils.isCancel(s)) { System.out.println("(Operation cancelled)\n"); return; }
+        if (s.equalsIgnoreCase("list")) { listArtists(); }
+
+        String stage = Utils.readNonEmptyOrCancel(in, "Artist StageName (to delete)");
+        if (stage == null) return;
+        java.sql.Date debut = Utils.readDateOrCancel(in, "Artist DebutDate (YYYY-MM-DD)");
+        if (debut == null) return;
+
+        System.out.println("WARNING: Deleting may cascade to related rows (RecordedBy/PerformedBy).");
+        Utils.printReview(new String[][]{
+                {"StageName", stage},
+                {"DebutDate", debut.toString()}
+        });
+        if (!Utils.confirmProceed(in, "Delete this artist?")) return;
+
+        final String sql = "DELETE FROM Artist WHERE StageName=? AND DebutDate=?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, stage);
+            ps.setDate(2, debut);
+            int rows = ps.executeUpdate();
+            System.out.println(rows == 1 ? "Artist deleted.\n" : "No matching artist (0 rows deleted).\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+}
