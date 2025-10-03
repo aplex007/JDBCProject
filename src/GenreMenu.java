@@ -27,14 +27,31 @@ public class GenreMenu {
             System.out.println();
 
             switch (c) {
-                case "1" -> System.out.println("Need to implement.");
-                case "2" -> System.out.println("Need to implement.");
-                case "3" -> System.out.println("Need to implement.");
-                case "4" -> System.out.println("Need to implement.");
-                case "5" -> System.out.println("Need to implement.");
+                case "1" -> addGenre();
+                case "2" -> editGenre();
+                case "3" -> listGenres();
+                case "4" -> searchGenres();
+                case "5" -> deleteGenre();
                 case "0" -> { return; }
                 default -> System.out.println("Invalid choice.");
             }
         }
     }
+
+    private void addGenre(){
+
+    }
+    private void editGenre(){
+
+    }
+    private void listGenres(){
+
+    }
+    private void searchGenres(){
+
+    }
+    private void deleteGenre(){
+
+    }
+
 }
