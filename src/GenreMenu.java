@@ -39,9 +39,62 @@ public class GenreMenu {
     }
 
     private void addGenre(){
+        String name = Utils.readNonEmptyOrCancel(in, "Genre Name");
+        if (name == null) return;
 
+        final String sql = "INSERT INTO Genre (Name) VALUES (?)"; //SQL Insert
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, name); //Bind name
+            int rows = ps.executeUpdate(); //Execute
+            System.out.println(rows == 1 ? "Genre inserted.\n" : "No rows inserted.\n"); //User feedback
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            Utils.SqlErrorHandler(e); //Friendly SQL error hints
+        }
     }
     private void editGenre(){
+        //Update Genre row by PK (Name)
+        String oldName = Utils.readNonEmptyOrCancel(in, "Enter Genre Name to edit: "); //Prompt old name
+        if (oldName == null) return;
+
+        final String checkSql = "SELECT Name FROM Genre WHERE Name = ?"; //SQL to verify row exists
+        String currentName = null;
+        try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
+            ps.setString(1, oldName); //Bind PK
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) { //No match found
+                    System.out.println("Genre not found.\n");
+                    return;
+                }
+                currentName = rs.getString("Name"); //Read current name
+            }
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + checkSql);
+            Utils.SqlErrorHandler(e);
+            return;
+        }
+
+        System.out.print("New Name (Current: '" + currentName + "'. Enter SAME value to keep, or 'q' to cancel): "); //Prompt new value
+        String newName = in.nextLine().trim();
+        if (Utils.isCancel(newName)) { System.out.println("(Operation cancelled)\n"); return; }
+        if (newName.isEmpty()) { System.out.println("(No input entered. Cancelled)\n"); return; }
+
+        Utils.printReview(new String[][]{ //Display summary for confirmation
+                {"Old Name", currentName},
+                {"New Name", newName}
+        });
+        if (!Utils.confirmProceed(in, "Update this genre?")) return; //Ask for confirmation
+
+        final String upd = "UPDATE Genre SET Name = ? WHERE Name = ?"; //SQL Update statement
+        try (PreparedStatement ps = conn.prepareStatement(upd)) {
+            ps.setString(1, newName); //Bind new value
+            ps.setString(2, oldName); //Bind old value
+            int rows = ps.executeUpdate();
+            System.out.println(rows == 1 ? "Genre updated.\n" : "No matching genre.\n"); //User feedback
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + upd);
+            Utils.SqlErrorHandler(e);
+        }
 
     }
     private void listGenres(){
