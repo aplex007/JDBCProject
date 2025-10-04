@@ -90,6 +90,9 @@ public class QueryMenu {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, name);
             try (ResultSet rs = ps.executeQuery()) {
+                System.out.println();
+                System.out.printf("%-30s %-12s%n", "Title", "StageName");
+                System.out.println("--------------------------------------------------");
                 while (rs.next()) {
                     System.out.printf("%-30s %-20s%n",
                             rs.getString("SongTitle"),
@@ -115,6 +118,7 @@ public class QueryMenu {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, title);
             try (ResultSet rs = ps.executeQuery()) {
+                System.out.println();
                 while (rs.next()) {
                     System.out.printf("Track %d: %s%n",
                             rs.getInt("TrackNumber"),
@@ -139,6 +143,9 @@ public class QueryMenu {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, genre);
             try (ResultSet rs = ps.executeQuery()) {
+                System.out.println();
+                System.out.printf("%-30s %-12s%n", "Title", "ReleaseDate");
+                System.out.println("--------------------------------------------------");
                 while (rs.next()) {
                     System.out.printf("%-30s %-12s%n",
                             rs.getString("Title"),
@@ -187,6 +194,9 @@ public class QueryMenu {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, name);
             try (ResultSet rs = ps.executeQuery()) {
+                System.out.println();
+                System.out.printf("%-30s %-12s%n", "Title", "ReleaseDate");
+                System.out.println("--------------------------------------------------");
                 while (rs.next()) {
                     System.out.printf("%-30s %-12s%n",
                             rs.getString("AlbumTitle"),

@@ -9,10 +9,7 @@
 
 package ser322;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.Scanner;
 
 public class RelationshipMenu {
@@ -110,6 +107,20 @@ public class RelationshipMenu {
         } catch (SQLException e) { //SQL error.
             System.err.println("SQL attempted: " + sql); //Show attempted SQL.
             Utils.SqlErrorHandler(e); //Friendly diagnostics
+        }
+    }
+
+    public void linkProducedBy(String producerName, String albumTitle, Date releaseDate) {
+        final String sql = "INSERT INTO ProducedBy (ProducerName, AlbumTitle, AlbumDate) VALUES (?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, producerName);
+            ps.setString(2, albumTitle);
+            ps.setDate(3, releaseDate);
+            ps.executeUpdate();
+            System.out.println("Producer linked to album.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
         }
     }
 
@@ -248,6 +259,21 @@ public class RelationshipMenu {
         }
     }
 
+    public void linkRecordedBy(String artistName, java.sql.Date debutDate, String albumTitle, java.sql.Date albumDate) {
+        final String sql = "INSERT INTO RecordedBy (ArtistName, ArtistDebut, AlbumTitle, AlbumDate) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, artistName);
+            ps.setDate(2, debutDate);
+            ps.setString(3, albumTitle);
+            ps.setDate(4, albumDate);
+            ps.executeUpdate();
+            System.out.println("Artist linked to album.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
     private void listRecordedBy() { //List all RecordedBy rows.
         final String sql = "SELECT AlbumTitle, AlbumDate, ArtistName, ArtistDebut FROM RecordedBy ORDER BY AlbumTitle, AlbumDate, ArtistName, ArtistDebut"; //Select.
         final int w1 = 30, w2 = 12, w3 = 24, w4 = 12; //Column widths.
@@ -335,6 +361,21 @@ public class RelationshipMenu {
         //need to implement
     }
 
+    public void linkPerformedBy(String artistName, java.sql.Date artistDebut, String songTitle, java.sql.Date songDate) {
+        final String sql = "INSERT INTO PerformedBy (SongTitle, SongDate, ArtistName, ArtistDebut) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, songTitle);
+            ps.setDate(2, songDate);
+            ps.setString(3, artistName);
+            ps.setDate(4, artistDebut);
+            ps.executeUpdate();
+            System.out.println("Artist linked to song.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
     private void listPerformedBy() {
         //need to implement
     }
@@ -368,6 +409,25 @@ public class RelationshipMenu {
     private void addHas() {
         //need to implement
     }
+
+    public void linkHas(String songTitle, java.sql.Date songDate,
+                                String albumTitle, java.sql.Date albumDate,
+                                int trackNumber) {
+        final String sql = "INSERT INTO Has (AlbumTitle, AlbumDate, SongTitle, SongDate, TrackNumber) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, albumDate);
+            ps.setString(3, songTitle);
+            ps.setDate(4, songDate);
+            ps.setInt(5, trackNumber);
+            ps.executeUpdate();
+            System.out.println("Song linked to album with TrackNumber " + trackNumber + ".\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
     private void listHas() {
         //need to implement
     }
@@ -397,14 +457,126 @@ public class RelationshipMenu {
         }
     }
 
-    private void addBelongsTo() {
-        //need to implement
+    private void addBelongsTo() { // Insert row into BelongsTo
+        String st; // SongTitle
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Song Title (type 'list' to list songs; or 'q' to cancel): ");
+            if (s == null) return; // Cancel
+            if (s.equalsIgnoreCase("list")) { listSongsQuickView(); continue; } // Show songs
+            st = s; break; // Got song title
+        }
+
+        java.sql.Date sd; // SongDate
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Song ReleaseDate YYYY-MM-DD (type 'list' to list songs; or 'q' to cancel): ");
+            if (s == null) return; // Cancel
+            if (s.equalsIgnoreCase("list")) { listSongsQuickView(); continue; } // Show songs
+            try { sd = java.sql.Date.valueOf(s.trim()); break; } // Parse date
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } // Retry
+        }
+
+        String gn; // GenreName
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Genre Name (type 'list' to list genres; or 'q' to cancel): ");
+            if (s == null) return; // Cancel
+            if (s.equalsIgnoreCase("list")) { new GenreMenu(conn, in).listGenres(); continue; } // Show genres
+            gn = s; break; // Got genre name
+        }
+
+        Utils.printReview(new String[][]{ // Display summary before committing
+                {"SongTitle", st},
+                {"SongDate", sd.toString()},
+                {"GenreName", gn}
+        });
+        if (!Utils.confirmProceed(in, "Create this BelongsTo link?")) return; // Require confirmation
+
+        final String sql = "INSERT INTO BelongsTo (SongTitle, SongDate, GenreName) VALUES (?, ?, ?)"; // Insert SQL
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, st); // Bind
+            ps.setDate(2, sd);   // Bind
+            ps.setString(3, gn); // Bind
+            int rows = ps.executeUpdate(); // Execute
+            System.out.println(rows == 1 ? "Link inserted.\n" : "No rows inserted.\n"); // Feedback
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql); // Show attempted SQL
+            Utils.SqlErrorHandler(e); // Friendly hints
+        }
     }
-    private void listBelongsTo() {
-        //need to implement
+
+    public void linkBelongsTo(String songTitle, java.sql.Date songDate, String genreName) {
+        final String sql = "INSERT INTO BelongsTo (SongTitle, SongDate, GenreName) VALUES (?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, songTitle);
+            ps.setDate(2, songDate);
+            ps.setString(3, genreName);
+            ps.executeUpdate();
+            System.out.println("Song linked to genre.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
-    private void deleteBelongsTo() {
-        //need to implement
+
+    private void listBelongsTo() { // List all BelongsTo rows
+        final String sql = "SELECT SongTitle, SongDate, GenreName FROM BelongsTo ORDER BY SongTitle, SongDate, GenreName";
+        final int w1 = 30, w2 = 12, w3 = 24; // Column widths
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n", "SongTitle", "SongDate", "GenreName"); // Header
+        System.out.println("-".repeat(w1 + w2 + w3 + 4)); // Rule line
+
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            boolean any = false;
+            while (rs.next()) {
+                any = true;
+                System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n",
+                        rs.getString(1), rs.getDate(2), rs.getString(3));
+            }
+            if (!any) System.out.println("(no rows)");
+            System.out.println();
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+    private void deleteBelongsTo() { // Delete a Song–Genre link
+        System.out.print("Type 'list' to view links first, or press Enter to continue (or 'q' to cancel): ");
+        String s0 = in.nextLine().trim();
+        if (s0.equalsIgnoreCase("q") || s0.equalsIgnoreCase("quit")
+                || s0.equalsIgnoreCase("cancel") || s0.equals("0")
+                || s0.equalsIgnoreCase("back")) {
+            System.out.println("(Operation cancelled)\n");
+            return;
+        }
+        if (s0.equalsIgnoreCase("list")) listBelongsTo(); // Assuming you have a listBelongsTo() function
+
+        String st = Utils.readNonEmptyOrCancel(in, "Song Title (to unlink)");
+        if (st == null) return;
+
+        java.sql.Date sd = Utils.readDateOrCancel(in, "Song Release Date (YYYY-MM-DD)");
+        if (sd == null) return;
+
+        String gn = Utils.readNonEmptyOrCancel(in, "Genre Name (to unlink)");
+        if (gn == null) return;
+
+        // Print summary for user confirmation
+        Utils.printReview(new String[][]{
+                {"SongTitle", st},
+                {"SongDate", sd.toString()},
+                {"GenreName", gn}
+        });
+
+        if (!Utils.confirmProceed(in, "Delete this BelongsTo link?")) return;
+
+        final String sql = "DELETE FROM BelongsTo WHERE SongTitle=? AND SongDate=? AND GenreName=?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, st);
+            ps.setDate(2, sd);
+            ps.setString(3, gn);
+            int rows = ps.executeUpdate();
+            System.out.println(rows == 1 ? "Link deleted.\n" : "No matching link.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
 
     //QuickView list helpers
@@ -476,5 +648,103 @@ public class RelationshipMenu {
             System.out.println();
         } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); }
     }
+
+    //Linkage checking methods for entities/relations.
+    public boolean albumHasProducer(String title, java.sql.Date releaseDate) {
+        final String sql = "SELECT 1 FROM ProducedBy WHERE AlbumTitle = ? AND AlbumDate = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, title);
+            ps.setDate(2, releaseDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if there is at least one linked producer
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false; // assume false on error
+        }
+    }
+
+    public boolean albumHasArtist(String albumTitle, java.sql.Date releaseDate) {
+        final String sql = "SELECT 1 FROM RecordedBy WHERE AlbumTitle = ? AND AlbumDate = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, releaseDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if at least one linked artist exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
+    public boolean albumHasSong(String albumTitle, java.sql.Date albumDate) {
+        final String sql = "SELECT 1 FROM Has WHERE AlbumTitle = ? AND AlbumDate = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, albumDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if at least one linked song exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
+    public boolean producerHasAlbum(String name) {
+        final String sql = "SELECT 1 FROM ProducedBy WHERE ProducerName = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, name);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if there is at least one linked album
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false; // assume false on error
+        }
+    }
+
+    public boolean artistHasAlbum(String stageName, java.sql.Date debutDate) {
+        final String sql = "SELECT 1 FROM RecordedBy WHERE ArtistName = ? AND ArtistDebut = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, stageName);
+            ps.setDate(2, debutDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if at least one linked artist exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
+    public boolean artistHasSong(String stageName, java.sql.Date artistDebut) {
+        final String sql = "SELECT 1 FROM PerformedBy WHERE ArtistName = ? AND ArtistDebut = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, stageName);
+            ps.setDate(2, artistDebut);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // returns true if the artist is linked to at least one song
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
+    public boolean genreHasSong(String genreName) {
+        final String sql = "SELECT 1 FROM BelongsTo WHERE GenreName = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, genreName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
 }
 

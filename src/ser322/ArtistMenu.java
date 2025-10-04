@@ -40,7 +40,7 @@ public class ArtistMenu {
     // CRUD + Search
     // -------------------
 
-    private void addArtist() {
+    public void addArtist() {
         String stage = Utils.readNonEmptyOrCancel(in, "Artist StageName");
         if (stage == null) return;
 
@@ -66,6 +66,98 @@ public class ArtistMenu {
             if (realName == null) ps.setNull(3, Types.VARCHAR); else ps.setString(3, realName);
             int rows = ps.executeUpdate();
             System.out.println(rows == 1 ? "Artist inserted.\n" : "No rows inserted.\n");
+
+            if (!new RelationshipMenu(conn, in).artistHasAlbum(stage, debut)) {
+                System.out.println("Artist does not have an album linked.");
+                System.out.print("Do you want to link this artist to an existing album? (y/n): ");
+                String linkAlbum = in.nextLine().trim();
+                System.out.println();
+
+                if (linkAlbum.equalsIgnoreCase("y")) {
+                    String albumTitle = Utils.readNonEmptyOrCancel(in, "Album Title to link");
+                    if (albumTitle == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    String albumDateStr = Utils.readNonEmptyOrCancel(in, "Album Release Date (YYYY-MM-DD)");
+                    if (albumDateStr == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    java.sql.Date albumDate = null;
+                    try {
+                        albumDate = java.sql.Date.valueOf(albumDateStr);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Invalid date format. Operation cancelled.\n");
+                        return;
+                    }
+
+                    if (!new AlbumMenu(conn, in).albumExists(albumTitle, albumDate)) {
+                        System.out.print("Album '" + albumTitle + "' not found. Do you want to add this album first? (y/n): ");
+                        String input = in.nextLine().trim();
+                        System.out.println();
+                        if (input.equalsIgnoreCase("y")) {
+                            new AlbumMenu(conn, in).addAlbum(); // adds Album and gives option to link in that function
+                        } else {
+                            System.out.println("Cannot link artist. Operation cancelled.\n");
+                            return;
+                        }
+                    }
+
+                    // Finally link artist to album if not already linked
+                    if (!new RelationshipMenu(conn, in).artistHasAlbum(stage, debut)) {
+                        new RelationshipMenu(conn, in).linkRecordedBy(stage, debut, albumTitle, albumDate);
+                    }
+                }
+            }
+
+            if (!new RelationshipMenu(conn, in).artistHasSong(stage, debut)) {
+                System.out.println("Artist does not have a song linked.");
+                System.out.print("Do you want to link this artist to an existing song? (y/n): ");
+                String linkSong = in.nextLine().trim();
+                System.out.println();
+
+                if (linkSong.equalsIgnoreCase("y")) {
+                    String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link");
+                    if (songTitle == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    String songDateStr = Utils.readNonEmptyOrCancel(in, "Song Release Date (YYYY-MM-DD)");
+                    if (songDateStr == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    java.sql.Date songDate = null;
+                    try {
+                        songDate = java.sql.Date.valueOf(songDateStr);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Invalid date format. Operation cancelled.\n");
+                        return;
+                    }
+
+                    if (!new SongMenu(conn, in).songExists(songTitle, songDate)) {
+                        System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): ");
+                        String input = in.nextLine().trim();
+                        System.out.println();
+                        if (input.equalsIgnoreCase("y")) {
+                            new SongMenu(conn, in).addSong(); // adds song and gives option to link in that function
+                        } else {
+                            System.out.println("Cannot link artist. Operation cancelled.\n");
+                            return;
+                        }
+                    }
+
+                    // Finally link artist to song if not already linked
+                    if (!new RelationshipMenu(conn, in).artistHasSong(stage, debut)) {
+                        new RelationshipMenu(conn, in).linkPerformedBy(songTitle, songDate, stage, debut);
+                    }
+                }
+            }
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql);
             Utils.SqlErrorHandler(e);
@@ -271,6 +363,20 @@ public class ArtistMenu {
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql);
             Utils.SqlErrorHandler(e);
+        }
+    }
+
+    public boolean artistExists(String artistName, java.sql.Date debutDate) {
+        final String sql = "SELECT 1 FROM Artist WHERE StageName = ? AND DebutDate = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, artistName);
+            ps.setDate(2, debutDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if artist exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
         }
     }
 }

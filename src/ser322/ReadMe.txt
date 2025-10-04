@@ -54,4 +54,48 @@
  *      b) Use fully-qualified, backticked names: `Music Stream`.`Artist`.
  *  - This CLI keeps the connection open and returns to the main menu
  *    after each action until user chooses to Exit.
+ *
  */
+
+ List of Individual Contributions by Team Member
+
+ Shazeb Mallick
+
+- Implemented new relationship management functionality within the RelationshipMenu class file:
+  - BelongsTo-related functions: addBelongsTo(), linkBelongsTo(), listBelongsTo(), deleteBelongsTo()
+  - Album and Artist relationship checks: albumHasProducer(), albumHasArtist(), albumHasSong()
+  - Producer and Genre relationship checks: producerHasAlbum(), artistHasAlbum(), artistHasSong(), genreHasSong()
+  - Linking functions: linkHas(), linkPerformedBy(), linkRecordedBy(), linkProducedBy()
+
+- Implemented new song management functionality within the SongMenu class file:
+  - Menu control: show() (displays the submenu for songs)
+  - Core CRUD operations: addSong(), editSong(), listSong(), deleteSong()
+  - Utility and search features: searchSongs(), songExists()
+
+- Implemented new album management functionality within the AlbumMenu class file:
+  - Menu control: show() (displays the submenu for albums)
+  - Core CRUD operations: addAlbum(), editAlbum(), listAlbum(), searchAlbum(), deleteAlbum()
+  - Utility and validation: albumExists()
+  - Extended addAlbum() functionality to include linking options for related entities (Song, Producer, and Artist)
+
+- Implemented and enhanced artist management functionality within the ArtistMenu class file:
+  - Updated addArtist() to include linking functionality for connecting artists to related entities (Album and Song)
+  - Utility and validation: artistExists()
+
+- Implemented new producer management functionality within the ProducerMenu class file:
+  - Menu control: show() (displays the submenu for producers)
+  - Core CRUD operations: addProducer(), editProducer(), listProducers(), searchProducers(), deleteProducer()
+  - Utility and validation: producerExists()
+  - Extended addProducer() functionality to include linking options for the related Album entity
+
+- Updated the MusicStream CLI class file:
+  - Main method: refactored to remove redundant code and improve clarity
+
+- Updated the QueryMenu class file:
+  - Standardized header output formatting across multiple query functions: AlbumsByProducer(), SongsAndGenre(),
+    AlbumTrackList(), and SongsByArtist()
+
+- Tested all functions and menu options in each class file to ensure correct operation:
+  - RelationshipMenu, QueryMenu, UtilityMenu, SongMenu, MusicStreamCLI, AlbumMenu, ArtistMenu, GenreMenu, and ProducerMenu
+
+- Documented individual contributions in ReadMe.txt file

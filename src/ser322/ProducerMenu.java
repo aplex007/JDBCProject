@@ -37,7 +37,7 @@ public class ProducerMenu {
             }
         }
     }
-    private void addProducer() {
+    public void addProducer() {
         String name =  Utils.readNonEmptyOrCancel(in,"Producer Name");
         if (name == null) return;
 
@@ -46,6 +46,53 @@ public class ProducerMenu {
             ps.setString(1, name);
             ps.executeUpdate();
             System.out.println("Producer added.\n");
+
+            //Optional linkage to Album entity
+            if(!new RelationshipMenu(conn, in).producerHasAlbum(name)){
+                System.out.println("Producer does not have an album linked.");
+                System.out.print("Do you want to link this producer to an existing album? (y/n): ");
+                String linkAlbum = in.nextLine().trim();
+                System.out.println();
+
+                if (linkAlbum.equalsIgnoreCase("y")) {
+                    String albumTitle = Utils.readNonEmptyOrCancel(in, "Album Title to link");
+                    if (albumTitle == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    String albumDateStr = Utils.readNonEmptyOrCancel(in, "Album Release Date (YYYY-MM-DD)");
+                    if (albumDateStr == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    java.sql.Date albumDate = null;
+                    try {
+                        albumDate = java.sql.Date.valueOf(albumDateStr);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Invalid date format. Operation cancelled.\n");
+                        return;
+                    }
+
+                    if (!new AlbumMenu(conn, in).albumExists(albumTitle, albumDate)) {
+                        System.out.print("Album '" + albumTitle + "' not found. Do you want to add this album first? (y/n): ");
+                        String input = in.nextLine().trim();
+                        System.out.println();
+                        if (input.equalsIgnoreCase("y")) {
+                            new AlbumMenu(conn, in).addAlbum(); // adds Album and gives option to link in that function
+                        } else {
+                            System.out.println("Cannot link producer. Operation cancelled.\n");
+                            return;
+                        }
+                    }
+
+                    // Finally link producer to album if not already linked
+                    if (!new RelationshipMenu(conn, in).producerHasAlbum(albumTitle)) {
+                        new RelationshipMenu(conn, in).linkProducedBy(name, albumTitle, albumDate);
+                    }
+                }
+            }
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql);
             Utils.SqlErrorHandler(e);
@@ -195,6 +242,19 @@ public class ProducerMenu {
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql); //Show attempted SQL
             Utils.SqlErrorHandler(e); //User-friendly hints
+        }
+    }
+
+    public boolean producerExists(String producerName) {
+        final String sql = "SELECT 1 FROM Producer WHERE Name = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, producerName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // returns true if producer exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
         }
     }
 

@@ -47,6 +47,47 @@ public class GenreMenu {
             ps.setString(1, name); //Bind name
             int rows = ps.executeUpdate(); //Execute
             System.out.println(rows == 1 ? "Genre inserted.\n" : "No rows inserted.\n"); //User feedback
+
+            if (!new RelationshipMenu(conn, in).genreHasSong(name)) {
+                System.out.println("Genre does not have any songs linked.");
+                System.out.print("Do you want to link a song to this genre? (y/n): ");
+                String linkSong = in.nextLine().trim();
+                System.out.println();
+
+                if (linkSong.equalsIgnoreCase("y")) {
+                    String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link");
+                    if (songTitle == null) { System.out.println("Operation cancelled.\n"); return; }
+
+                    String songDateStr = Utils.readNonEmptyOrCancel(in, "Song Release Date (YYYY-MM-DD)");
+                    if (songDateStr == null) { System.out.println("Operation cancelled.\n"); return; }
+
+                    java.sql.Date songDate;
+                    try {
+                        songDate = java.sql.Date.valueOf(songDateStr);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Invalid date format. Operation cancelled.\n");
+                        return;
+                    }
+
+                    // Ensure the song exists
+                    if (!new SongMenu(conn, in).songExists(songTitle, songDate)) {
+                        System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): ");
+                        String input = in.nextLine().trim();
+                        System.out.println();
+                        if (input.equalsIgnoreCase("y")) {
+                            new SongMenu(conn, in).addSong(); // reuse your existing addSong method
+                        } else {
+                            System.out.println("Cannot link genre. Operation cancelled.\n");
+                            return;
+                        }
+                    }
+
+                    // After ensuring existence, avoid duplicate linking
+                    if (!new RelationshipMenu(conn, in).genreHasSong(name)) {
+                        new RelationshipMenu(conn, in).linkBelongsTo(songTitle, songDate, name);
+                    }
+                }
+            }
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql); //Show attempted SQL
             Utils.SqlErrorHandler(e); //Friendly SQL error hints
@@ -97,9 +138,9 @@ public class GenreMenu {
         }
 
     }
-    private void listGenres(){
+    public void listGenres(){
         final String sql = "SELECT Name FROM Genre ORDER BY Name"; //SQL select
-        final int w1 = 0; //Column width
+        final int w1 = 30; //Column width
 
         System.out.printf("%-" + w1 + "s%n", "Name"); //Header
         System.out.println("-".repeat(w1)); //Rule line
@@ -122,10 +163,64 @@ public class GenreMenu {
         }
     }
     private void searchGenres(){
-        //need to implement
+        String term = Utils.readLineOrCancel(in,
+                "Genre Name contains (type 'list' to list all; 'q' to cancel): ");
+        if (term == null) return;
+        term = term.trim();
+
+        if (term.equalsIgnoreCase("list")) { listGenres(); return; }
+        if (term.isEmpty()) {
+            System.out.println("(Nothing entered. Type 'list' to show all.)\n");
+            return;
+        }
+
+        final String sql = "SELECT Name FROM Genre WHERE Name LIKE ? ORDER BY Name";
+        System.out.printf("%-25s%n", "Name");
+        System.out.println("-".repeat(25));
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            String like = "%" + term + "%";
+            ps.setString(1, like);
+            try (ResultSet rs = ps.executeQuery()) {
+                boolean any = false;
+                while (rs.next()) {
+                    any = true;
+                    System.out.printf("%-25s%n", rs.getString("Name"));
+                }
+                if (!any) System.out.println("(no rows)");
+                System.out.println();
+            }
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
     private void deleteGenre(){
-        //need to implement
+        // Let user view existing genres first
+        System.out.print("Type 'list' to view genres first, or press Enter to continue (or 'q' to cancel): ");
+        String s = in.nextLine().trim();
+        if (Utils.isCancel(s)) { System.out.println("(Operation cancelled)\n"); return; }
+        if (s.equalsIgnoreCase("list")) { listGenres(); }
+
+        // Ask for genre name
+        String name = Utils.readNonEmptyOrCancel(in, "Genre Name (to delete)");
+        if (name == null) return;
+
+        System.out.println("WARNING: Deleting may cascade to related rows (BelongsTo)."); // Cascade reminder
+        Utils.printReview(new String[][]{
+                {"Name", name}
+        });
+        if (!Utils.confirmProceed(in, "Delete this genre?")) return; // Require confirmation
+
+        final String sql = "DELETE FROM Genre WHERE Name = ?"; // SQL statement
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { // Prepared statement for delete
+            ps.setString(1, name); // Bind name
+            int rows = ps.executeUpdate();
+            System.out.println(rows == 1 ? "Genre deleted.\n" : "No matching genre (0 rows deleted).\n"); // Feedback
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
 
 }

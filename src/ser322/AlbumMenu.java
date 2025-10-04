@@ -38,7 +38,7 @@ public class AlbumMenu {
         }
     }
 
-    private void addAlbum() { //INSERT Album row. User prompts for each section and option to quit during entry.
+    public void addAlbum() { //INSERT Album row. User prompts for each section and option to quit during entry.
         String title = Utils.readNonEmptyOrCancel(in, "Album Title");
         //Required Title or cancel
         if (title == null) return;
@@ -58,6 +58,118 @@ public class AlbumMenu {
             ps.setDate(2, releaseDate); //Bind ReleaseDate
             int rows = ps.executeUpdate();
             System.out.println(rows == 1 ? "Album inserted.\n" : "No rows inserted.\n"); //User feedback
+
+            //Add and/or link Producer
+            if (!new RelationshipMenu(conn, in).albumHasProducer(title, releaseDate)) {
+                System.out.println("Album does not have a producer.");
+                System.out.print("Do you want to link a producer to this album? (y/n): ");
+                String linkProducer = in.nextLine().trim();
+                System.out.println();
+                if (linkProducer.equalsIgnoreCase("y")) {
+                    String producerName = Utils.readNonEmptyOrCancel(in,"Producer Name to link");
+                    if (!new ProducerMenu(conn, in).producerExists(producerName)) {
+                        System.out.print("Producer '" + producerName + "' not found. Do you want to add this producer first? (y/n): ");
+                        String input = in.nextLine().trim();
+                        System.out.println();
+                        if (input.equalsIgnoreCase("y")) {
+                            new ProducerMenu(conn, in).addProducer();// reuse existing addProducer method
+                        } else {
+                            System.out.println("Cannot link producer. Operation cancelled.");
+                            return;
+                        }
+                    }
+                    // Insert into ProducedBy table if not already added
+                    if(!new RelationshipMenu(conn, in).albumHasProducer(title, releaseDate)) {
+                        new RelationshipMenu(conn, in).linkProducedBy(producerName, title, releaseDate);
+                    }
+                }
+            }
+
+            //Add and/or link Artist
+            if (!new RelationshipMenu(conn, in).albumHasArtist(title, releaseDate)) {
+                System.out.println("Album does not have an artist linked.");
+                System.out.print("Do you want to link an artist to this album? (y/n): ");
+                String linkArtist = in.nextLine().trim();
+                System.out.println();
+                if (linkArtist.equalsIgnoreCase("y")) {
+                    String artistName = Utils.readNonEmptyOrCancel(in, "Artist Name to link");
+                    java.sql.Date artistDebut = Utils.readDateOrCancel(in, "Artist Debut Date (YYYY-MM-DD)"); // assuming you have a utility for this
+                    if (!new ArtistMenu(conn, in).artistExists(artistName, artistDebut)) {
+                        System.out.print("Artist '" + artistName + "' with debut " + artistDebut + " not found. Do you want to add this artist first? (y/n): ");
+                        String input = in.nextLine().trim();
+                        System.out.println();
+                        if (input.equalsIgnoreCase("y")) {
+                            new ArtistMenu(conn, in).addArtist(); // reuse existing addArtist method
+                        } else {
+                            System.out.println("Cannot link artist. Operation cancelled.");
+                            return;
+                        }
+                    }
+                    // Insert into RecordedBy table if not already linked
+                    if (!new RelationshipMenu(conn, in).albumHasArtist(title, releaseDate)) {
+                        new RelationshipMenu(conn, in).linkRecordedBy(artistName, artistDebut, title, releaseDate);
+                    }
+                }
+            }
+
+            // Add and/or link Song
+            if (!new RelationshipMenu(conn, in).albumHasSong(title, releaseDate)) {
+                System.out.println("Album does not have any songs.");
+                System.out.print("Do you want to link a song to this album? (y/n): ");
+                String linkSong = in.nextLine().trim();
+                System.out.println();
+
+                if (linkSong.equalsIgnoreCase("y")) {
+                    String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link");
+                    if (songTitle == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    String songDateStr = Utils.readNonEmptyOrCancel(in, "Song Release Date (YYYY-MM-DD)");
+                    if (songDateStr == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    java.sql.Date songDate = null;
+                    try {
+                        songDate = java.sql.Date.valueOf(songDateStr);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Invalid date format. Operation cancelled.\n");
+                        return;
+                    }
+
+                    if (!new SongMenu(conn, in).songExists(songTitle, songDate)) {
+                        System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): ");
+                        String input = in.nextLine().trim();
+                        System.out.println();
+                        if (input.equalsIgnoreCase("y")) {
+                            new SongMenu(conn, in).addSong(); // reuse existing addSong method
+                        } else {
+                            System.out.println("Cannot link song. Operation cancelled.\n");
+                            return;
+                        }
+                    }
+
+                    // Insert into Has relationship table if not already linked
+                    if (!new RelationshipMenu(conn, in).albumHasSong(title, releaseDate)) {
+                        int trackNumber;
+                        System.out.println();
+                        while (true) {
+                            System.out.print("Enter track number: ");
+                            String trackInput = in.nextLine().trim();
+                            try {
+                                trackNumber = Integer.parseInt(trackInput);
+                                break;
+                            } catch (NumberFormatException e) {
+                                System.out.println("Invalid number. Please enter an integer.\n");
+                            }
+                        }
+                        new RelationshipMenu(conn, in).linkHas(songTitle, songDate, title, releaseDate, trackNumber);
+                    }
+                }
+            }
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql);
             Utils.SqlErrorHandler(e); //User Friendly hints
@@ -275,4 +387,17 @@ public class AlbumMenu {
         }
     }
 
+    public boolean albumExists(String albumTitle, java.sql.Date releaseDate) {
+        final String sql = "SELECT 1 FROM Album WHERE Title = ? AND ReleaseDate = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, releaseDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if album exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
 }

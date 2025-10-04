@@ -61,13 +61,7 @@ public class MusicStreamCLI {
             System.out.println();
 
             conn.setAutoCommit(true);
-            conn = DriverManager.getConnection(url, user, password);
-            System.out.println("Connected to database:" + url + " successfully");
-
-            conn.setAutoCommit(true);
-
             conn.setCatalog("Music Stream");
-
 
             new MusicStreamCLI(conn).loop();
 

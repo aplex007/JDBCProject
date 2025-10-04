@@ -39,7 +39,7 @@ public class SongMenu {
     }
 
     //Songs SQL methods
-    private void addSong() { //INSERT Song row. Primary composite key: Title + ReleaseDate. Optional: SongWriter, Duration.
+    public void addSong() { //INSERT Song row. Primary composite key: Title + ReleaseDate. Optional: SongWriter, Duration.
         String title = Utils.readNonEmptyOrCancel(in,"Song Title"); //Primary key part 1
         if (title == null) return;
 
@@ -524,6 +524,20 @@ public class SongMenu {
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql); //Show attempted SQL
             Utils.SqlErrorHandler(e); //User-friendly hints
+        }
+    }
+
+    public boolean songExists(String songTitle, java.sql.Date songDate) {
+        final String sql = "SELECT 1 FROM Song WHERE Title = ? AND ReleaseDate = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, songTitle);
+            ps.setDate(2, songDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if song exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
         }
     }
 
