@@ -479,7 +479,7 @@ public class RelationshipMenu {
         while (true) {
             String s = Utils.readLineOrCancel(in, "Genre Name (type 'list' to list genres; or 'q' to cancel): ");
             if (s == null) return; // Cancel
-            if (s.equalsIgnoreCase("list")) { listGenres(); continue; } // Show genres
+            if (s.equalsIgnoreCase("list")) { new GenreMenu(conn, in).listGenres(); continue; } // Show genres
             gn = s; break; // Got genre name
         }
 

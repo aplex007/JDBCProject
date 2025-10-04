@@ -138,7 +138,7 @@ public class GenreMenu {
         }
 
     }
-    private void listGenres(){
+    public void listGenres(){
         final String sql = "SELECT Name FROM Genre ORDER BY Name"; //SQL select
         final int w1 = 0; //Column width
 
