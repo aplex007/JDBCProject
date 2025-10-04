@@ -99,3 +99,81 @@
   - RelationshipMenu, QueryMenu, UtilityMenu, SongMenu, MusicStreamCLI, AlbumMenu, ArtistMenu, GenreMenu, and ProducerMenu
 
 - Documented individual contributions in ReadMe.txt file
+
+Ben Kelleher
+
+-Implemented initial MusicStreamCLI class and (Connection conn):
+  -main() method takes in user args and establishes database connection.
+  -CLI UI menu: loop()  Keep menu running until exit.
+
+-Implemented initial Menus and Submenus for entities and relationships:
+  -artistsMenu()  artist submenu with user selection options.
+  -albumsMenu()  albums submenu with user selection options.
+  -songsMenu()  songs submenu with user selection options.
+  -producersMenu () producers submenu with user selection options.
+  -genresMenu() genre submenu with user selection options.
+  -relationshipsMenu() relationships submenu with user selection options.
+  -queriesMenu() queries submenu with user selection options.
+  -utilitiesMenu() utilities submenu with user selection options.
+
+-Implemented SQL methods for add, edit, list, search, and delete for the following:
+  -addArtist() : INSERT Artist row. User prompts for each section and option to quit during entry.
+  -editArtist(): UPDATE Artist row by PK. User prompts for each section and option to quit during entry.
+  -listArtists(): SELECT all artists to list and print for user.
+  -searchArtists(): Artists search for using StageName, RealName, or Date. (partial text contains for names).
+  -deleteArtists(): DELETE Artist by composite PK. Clear prompts + list affordance.
+  -addAlbum(): INSERT Album row. User prompts for each section and option to quit during entry.
+  -editAlbum(): UPDATE Album by PK (Title + ReleaseDate)
+  -listAlbums(): SELECT and show all albums
+  -searchAlbums(): Search albums by Title or ReleaseDate
+  -deleteAlbums(): DELETE Album by composite PK. Clear prompts + list affordance.
+  -addSong(): INSERT Song row. Primary composite key: Title + ReleaseDate. Optional: SongWriter, Duration.
+  -editSong(): UPDATE Song row by composite PK,
+  -listSongs(): SELECT and show all songs
+  -searchSongs(): Search songs by Title, ReleaseDate, or both.
+  -deleteSong(): DELETE Song by composite PK. Clear prompts + list affordance.
+  -addProducer(): INSERT Producer row.
+  -editProducer(): UPDATE Producer row by PK (Name)
+  -listProducers(): SELECT and show all producers
+  -searchProducers(): Search producers by name.
+  -deleteProducer(): DELETE Producer by PK. Clear prompt + list affordance.
+
+-Implemented Diagnostics menu selections.
+  -dbConnCheck(): Check current Database connection.
+  -showSchema(): Show the current schema for the jdbc connection.
+  -useSchema(): Change the current schema for the jdbc connection.
+  -listTables(): List the tables available in the current schema with the connection.
+  -info(): Display driver and database info.
+
+-Implemented SqlErrorHandler
+  -User-friendly sql error explanation method. Prints error message as needed and gives hint to fix.
+
+-Implemented user Input help methods.
+  -isCancel(): Cancel or back out during entry.
+  -readLineOrCancel(): If user cancels during entry return null.
+  -readNonEmptyOrCancel(): Allow cancel for non-empty.
+  -readDateOrCancel(): Allow cancel for date input issue.
+  -readIntOrCancel(): Allow cancel for integer input issue.
+  -confirmProceed(): Allow user to confirm entries.
+  -printReview(): Print a review of entries for user for confirmation.
+  -Implemented QuickView list helpers: Give user option to show lists sql operation methods.
+  -listAlbumsQuickView(): QuickView albums (Title + ReleaseDate).
+  -listArtistsQuickView(): QuickView artists (StageName + DebutDate).
+  -listSongsQuickView(): QuickView songs (Title + ReleaseDate).
+  -listProducersQuickView(): QuickView producers (Name).
+  -listGenresQuickView(): QuickView genres (Name).
+
+-Implemented the following RelationshipMenu methods:
+  -producedByMenu(): ProducedBy submenu (Add/List/Delete).
+  -addProducedBy(): Insert row into ProducedBy.
+  -listProducedBy(): List all ProducedBy rows.
+  -deleteProducedBy(): Delete ProducedBy row by (composite key).
+  -recordedByMenu(): RecordedBy submenu (Add/List/Delete).
+  -addRecordedBy() { //Insert row into RecordedBy.
+  -listRecordedBy(): List all RecordedBy rows.
+  -deleteRecordedBy(): Delete by composite key.
+
+-Tested CLI UI numerous times for menu selection, data insert, edit, delete, and list methods.
+
+-Refactored all delete methods to fix unwanted exit when user hit enter without data entry.
+
