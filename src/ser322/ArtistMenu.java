@@ -36,9 +36,7 @@ public class ArtistMenu {
         }
     }
 
-    // -------------------
-    // CRUD + Search
-    // -------------------
+    //CRUD + Search
 
     public void addArtist() {
         String stage = Utils.readNonEmptyOrCancel(in, "Artist StageName");
@@ -338,12 +336,19 @@ public class ArtistMenu {
 
     private void deleteArtist() {
         System.out.print("Type 'list' to view artists first, or press Enter to continue (or 'q' to cancel): ");
-        String s = in.nextLine().trim();
-        if (Utils.isCancel(s)) { System.out.println("(Operation cancelled)\n"); return; }
-        if (s.equalsIgnoreCase("list")) { listArtists(); }
+        String s0 = in.nextLine().trim();
+        if (s0.equalsIgnoreCase("q") || s0.equalsIgnoreCase("quit")
+                || s0.equalsIgnoreCase("cancel") || s0.equalsIgnoreCase("back") || s0.equals("0")) {
+            System.out.println("(Operation cancelled)\n");
+            return;
+        }
+        if (s0.equalsIgnoreCase("list")) {
+            listArtists();
+        }
 
         String stage = Utils.readNonEmptyOrCancel(in, "Artist StageName (to delete)");
         if (stage == null) return;
+
         java.sql.Date debut = Utils.readDateOrCancel(in, "Artist DebutDate (YYYY-MM-DD)");
         if (debut == null) return;
 

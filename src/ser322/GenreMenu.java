@@ -32,13 +32,15 @@ public class GenreMenu {
                 case "3" -> listGenres();
                 case "4" -> searchGenres();
                 case "5" -> deleteGenre();
-                case "0" -> { return; }
+                case "0" -> {
+                    return;
+                }
                 default -> System.out.println("Invalid choice.");
             }
         }
     }
 
-    private void addGenre(){
+    private void addGenre() {
         String name = Utils.readNonEmptyOrCancel(in, "Genre Name");
         if (name == null) return;
 
@@ -56,10 +58,16 @@ public class GenreMenu {
 
                 if (linkSong.equalsIgnoreCase("y")) {
                     String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link");
-                    if (songTitle == null) { System.out.println("Operation cancelled.\n"); return; }
+                    if (songTitle == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
 
                     String songDateStr = Utils.readNonEmptyOrCancel(in, "Song Release Date (YYYY-MM-DD)");
-                    if (songDateStr == null) { System.out.println("Operation cancelled.\n"); return; }
+                    if (songDateStr == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
 
                     java.sql.Date songDate;
                     try {
@@ -93,7 +101,8 @@ public class GenreMenu {
             Utils.SqlErrorHandler(e); //Friendly SQL error hints
         }
     }
-    private void editGenre(){
+
+    private void editGenre() {
         //Update Genre row by PK (Name)
         String oldName = Utils.readNonEmptyOrCancel(in, "Enter Genre Name to edit: "); //Prompt old name
         if (oldName == null) return;
@@ -117,8 +126,14 @@ public class GenreMenu {
 
         System.out.print("New Name (Current: '" + currentName + "'. Enter SAME value to keep, or 'q' to cancel): "); //Prompt new value
         String newName = in.nextLine().trim();
-        if (Utils.isCancel(newName)) { System.out.println("(Operation cancelled)\n"); return; }
-        if (newName.isEmpty()) { System.out.println("(No input entered. Cancelled)\n"); return; }
+        if (Utils.isCancel(newName)) {
+            System.out.println("(Operation cancelled)\n");
+            return;
+        }
+        if (newName.isEmpty()) {
+            System.out.println("(No input entered. Cancelled)\n");
+            return;
+        }
 
         Utils.printReview(new String[][]{ //Display summary for confirmation
                 {"Old Name", currentName},
@@ -138,7 +153,8 @@ public class GenreMenu {
         }
 
     }
-    public void listGenres(){
+
+    public void listGenres() {
         final String sql = "SELECT Name FROM Genre ORDER BY Name"; //SQL select
         final int w1 = 30; //Column width
 
@@ -162,13 +178,17 @@ public class GenreMenu {
             Utils.SqlErrorHandler(e);
         }
     }
-    private void searchGenres(){
+
+    private void searchGenres() {
         String term = Utils.readLineOrCancel(in,
                 "Genre Name contains (type 'list' to list all; 'q' to cancel): ");
         if (term == null) return;
         term = term.trim();
 
-        if (term.equalsIgnoreCase("list")) { listGenres(); return; }
+        if (term.equalsIgnoreCase("list")) {
+            listGenres();
+            return;
+        }
         if (term.isEmpty()) {
             System.out.println("(Nothing entered. Type 'list' to show all.)\n");
             return;
@@ -195,12 +215,19 @@ public class GenreMenu {
             Utils.SqlErrorHandler(e);
         }
     }
-    private void deleteGenre(){
+
+    private void deleteGenre() {
         // Let user view existing genres first
         System.out.print("Type 'list' to view genres first, or press Enter to continue (or 'q' to cancel): ");
         String s = in.nextLine().trim();
-        if (Utils.isCancel(s)) { System.out.println("(Operation cancelled)\n"); return; }
-        if (s.equalsIgnoreCase("list")) { listGenres(); }
+        if (s.equalsIgnoreCase("q") || s.equalsIgnoreCase("quit")
+                || s.equalsIgnoreCase("cancel") || s.equalsIgnoreCase("back") || s.equals("0")) {
+            System.out.println("(Operation cancelled)\n");
+            return;
+        }
+        if (s.equalsIgnoreCase("list")) {
+            listGenres();
+        }
 
         // Ask for genre name
         String name = Utils.readNonEmptyOrCancel(in, "Genre Name (to delete)");
@@ -222,5 +249,4 @@ public class GenreMenu {
             Utils.SqlErrorHandler(e);
         }
     }
-
 }
