@@ -357,8 +357,55 @@ public class RelationshipMenu {
         }
     }
 
-    private void addPerformedBy() {
-        //need to implement
+    private void addPerformedBy() { //INSERT into performedBy. User prompts for each section and option to quit during entry.
+        String st; //SongTitle.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Song Title (type 'list' to list songs; or 'q' to cancel): "); //Prompt title.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listSongsQuickView(); continue; } //Show songs.
+            st = s; break; //Got value.
+        }
+        java.sql.Date sd; //SongDate.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Song ReleaseDate YYYY-MM-DD (type 'list' to list songs; or 'q' to cancel): "); //Prompt date.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listSongsQuickView(); continue; } //Show songs.
+            try { sd = java.sql.Date.valueOf(s.trim()); break; } //Parse date.
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Retry.
+        }
+        String an; //ArtistName.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Artist StageName (type 'list' to list artists; or 'q' to cancel): "); //Prompt name.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listArtistsQuickView(); continue; } //Show artists.
+            an = s; break; //Got value.
+        }
+        java.sql.Date dd; //ArtistDebut.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Artist DebutDate YYYY-MM-DD (type 'list' to list artists; or 'q' to cancel): "); //Prompt date.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listArtistsQuickView(); continue; } //Show artists.
+            try { dd = java.sql.Date.valueOf(s.trim()); break; } //Parse date.
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Retry.
+        }
+
+        Utils.printReview(new String[][]{ //Display summary for user before committing.
+                {"SongTitle", st},
+                {"SongDate", sd.toString()},
+                {"ArtistName", an},
+                {"ArtistDebut", dd.toString()}
+        });
+        if (!Utils.confirmProceed(in, "Create this PerformedBy link?")) return; //Require user confirmation.
+
+        final String sql = "INSERT INTO PerformedBy (SongTitle, SongDate, ArtistName, ArtistDebut) VALUES (?, ?, ?, ?)";  //SQL Insert statement
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //PS.
+            ps.setString(1, st); //Bind.
+            ps.setDate(2, sd); //Bind.
+            ps.setString(3, an); //Bind.
+            ps.setDate(4, dd); //Bind.
+            int rows = ps.executeUpdate(); //Execute.
+            System.out.println(rows == 1 ? "Link inserted.\n" : "No rows inserted.\n"); //User feedback print.
+        } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); } //User Friendly SQL error hints.
     }
 
     public void linkPerformedBy(String artistName, java.sql.Date artistDebut, String songTitle, java.sql.Date songDate) {
@@ -376,12 +423,60 @@ public class RelationshipMenu {
         }
     }
 
-    private void listPerformedBy() {
-        //need to implement
+    private void listPerformedBy() { //Select to List PerformedBy and print for user.
+        final String sql = "SELECT SongTitle, SongDate, ArtistName, ArtistDebut FROM PerformedBy ORDER BY SongTitle, SongDate, ArtistName, ArtistDebut"; //SQL statement for list.
+        final int w1 = 30, w2 = 12, w3 = 24, w4 = 12; //Column widths for printing.
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s  %-" + w4 + "s%n", "SongTitle", "SongDate", "ArtistName", "ArtistDebut"); //Header row.
+        System.out.println("-".repeat(w1 + w2 + w3 + w4 + 6)); //Add rule line.
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) { //Prepared statement for query
+            boolean any = false; //Set Any to false for emptiness.
+            while (rs.next()) { //While loop to iterate rows.
+                any = true; //If found at least one set Any to True.
+                System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s  %-" + w4 + "s%n", //Print out row.
+                        rs.getString(1), rs.getDate(2), rs.getString(3), rs.getDate(4));
+            }
+            if (!any) System.out.println("(no rows)"); //User feedback print for empty rows.
+            System.out.println(); //Spacing line.
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            Utils.SqlErrorHandler(e); } //User Friendly hints.
     }
 
-    private void deletePerformedBy() {
-        //need to implement
+    private void deletePerformedBy() { //Delete PerformedBy composite key.
+        System.out.print("Type 'list' to view links first, or press Enter to continue (or 'q' to cancel): "); //Prompt list.
+        String s0 = in.nextLine().trim(); //Read.
+        if (s0.equalsIgnoreCase("q") || s0.equalsIgnoreCase("quit") || s0.equalsIgnoreCase("cancel")
+                || s0.equalsIgnoreCase("back") || s0.equals("0")) { System.out.println("(Operation cancelled)\n"); return; } //Explicit cancel only.
+        if (s0.equalsIgnoreCase("list")) listPerformedBy(); //List.
+
+        String st = Utils.readNonEmptyOrCancel(in, "Song Title (to unlink)"); //SongTitle.
+        if (st == null) return;
+        java.sql.Date sd = Utils.readDateOrCancel(in, "Song ReleaseDate (YYYY-MM-DD)"); //SongDate.
+        if (sd == null) return;
+        String an = Utils.readNonEmptyOrCancel(in, "Artist StageName (to unlink)"); //ArtistName.
+        if (an == null) return;
+        java.sql.Date dd = Utils.readDateOrCancel(in, "Artist DebutDate (YYYY-MM-DD)"); //ArtistDebut.
+        if (dd == null) return;
+
+        Utils.printReview(new String[][]{ //Display summary for user before committing.
+                {"SongTitle", st},
+                {"SongDate", sd.toString()},
+                {"ArtistName", an},
+                {"ArtistDebut", dd.toString()}
+        });
+        if (!Utils.confirmProceed(in, "Delete this PerformedBy link?")) return; //Require user confirmation.
+
+        final String sql = "DELETE FROM PerformedBy WHERE SongTitle=? AND SongDate=? AND ArtistName=? AND ArtistDebut=?"; //SQL statement using composite PK
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared statement for delete
+            ps.setString(1, st); //Bind SongTitle.
+            ps.setDate(2, sd); //Bind SongDate.
+            ps.setString(3, an); //Bind ArtistName.
+            ps.setDate(4, dd); //Bind Debut.
+            int rows = ps.executeUpdate(); //Execute.
+            System.out.println(rows == 1 ? "Link deleted.\n" : "No matching link.\n"); //User feedback print
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);  //Show attempted SQL
+            Utils.SqlErrorHandler(e); } //User-friendly hints
     }
 
 
@@ -406,8 +501,61 @@ public class RelationshipMenu {
         }
     }
 
-    private void addHas() {
-        //need to implement
+    private void addHas() { //Insert into Has.
+        String at; //AlbumTitle.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Album Title (type 'list' to list albums; or 'q' to cancel): "); //Prompt title.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listAlbumsQuickView(); continue; } //Show albums.
+            at = s; break; //Got value.
+        }
+        java.sql.Date ad; //AlbumDate.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Album ReleaseDate YYYY-MM-DD (type 'list' to list albums; or 'q' to cancel): "); //Prompt date.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listAlbumsQuickView(); continue; } //Show albums.
+            try { ad = java.sql.Date.valueOf(s.trim()); break; } //Parse date.
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Retry.
+        }
+        String st; //SongTitle.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Song Title (type 'list' to list songs; or 'q' to cancel): "); //Prompt title.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listSongsQuickView(); continue; } //Show songs.
+            st = s; break; //Got value.
+        }
+        java.sql.Date sd; //SongDate.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Song ReleaseDate YYYY-MM-DD (type 'list' to list songs; or 'q' to cancel): "); //Prompt date.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listSongsQuickView(); continue; } //Show songs.
+            try { sd = java.sql.Date.valueOf(s.trim()); break; } //Parse date.
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Retry.
+        }
+        Integer tn = Utils.readIntOrCancel(in, "TrackNumber (positive integer)"); //TrackNumber.
+        if (tn == null) return; //Cancel.
+
+        Utils.printReview(new String[][]{ //Display summary for user before committing.
+                {"AlbumTitle", at},
+                {"AlbumDate", ad.toString()},
+                {"SongTitle", st},
+                {"SongDate", sd.toString()},
+                {"TrackNumber", String.valueOf(tn)}
+        });
+        if (!Utils.confirmProceed(in, "Create this Has link?")) return; //Require user confirmation.
+
+        final String sql = "INSERT INTO Has (AlbumTitle, AlbumDate, SongTitle, SongDate, TrackNumber) VALUES (?, ?, ?, ?, ?)"; //SQL Insert statement
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //PS.
+            ps.setString(1, at); //Bind AlbumTitle.
+            ps.setDate(2, ad); //Bind AlbumDate.
+            ps.setString(3, st); //Bind SongTitle.
+            ps.setDate(4, sd); //Bind SongDate.
+            ps.setInt(5, tn); //Bind TrackNumber.
+            int rows = ps.executeUpdate(); //Execute.
+            System.out.println(rows == 1 ? "Link inserted.\n" : "No rows inserted.\n"); //User feedback print.
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);  //Show attempted SQL
+            Utils.SqlErrorHandler(e); } //User Friendly SQL error hints.
     }
 
     public void linkHas(String songTitle, java.sql.Date songDate,
@@ -428,11 +576,61 @@ public class RelationshipMenu {
         }
     }
 
-    private void listHas() {
-        //need to implement
+    private void listHas() { //List Has.
+        final String sql = "SELECT AlbumTitle, AlbumDate, SongTitle, SongDate, TrackNumber FROM Has ORDER BY AlbumTitle, AlbumDate, TrackNumber, SongTitle, SongDate"; //SQL statement for list.
+        final int w1 = 30, w2 = 12, w3 = 30, w4 = 12, w5 = 5; //Column widths for printing.
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w5 + "s  %-" + w3 + "s  %-" + w4 + "s%n",
+                "AlbumTitle", "AlbumDate", "Track", "SongTitle", "SongDate"); //Header row.
+        System.out.println("-".repeat(w1 + w2 + w3 + w4 + w5 + 8)); //Add rule line.
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) { //Prepared statement for query
+            boolean any = false; //Set Any to false for emptiness.
+            while (rs.next()) { //While loop to iterate rows.
+                any = true; //If found at least one set Any to True.
+                System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w5 + "d  %-" + w3 + "s  %-" + w4 + "s%n",
+                        rs.getString(1), rs.getDate(2), rs.getInt(5), rs.getString(3), rs.getDate(4)); //Print out row.
+            }
+            if (!any) System.out.println("(no rows)"); //User feedback print for empty rows.
+            System.out.println(); //Spacing line.
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            Utils.SqlErrorHandler(e); } //User Friendly hints.
     }
-    private void deleteHas() {
-        //need to implement
+
+    private void deleteHas() { //Delete Has composite key.
+        System.out.print("Type 'list' to view links first, or press Enter to continue (or 'q' to cancel): "); //Prompt list.
+        String s0 = in.nextLine().trim(); //Read.
+        if (s0.equalsIgnoreCase("q") || s0.equalsIgnoreCase("quit") || s0.equalsIgnoreCase("cancel")
+                || s0.equalsIgnoreCase("back") || s0.equals("0")) { System.out.println("(Operation cancelled)\n"); return; } //Explicit cancel.
+        if (s0.equalsIgnoreCase("list")) listHas(); //List.
+
+        String at = Utils.readNonEmptyOrCancel(in, "Album Title (to unlink)"); //AlbumTitle.
+        if (at == null) return;
+        java.sql.Date ad = Utils.readDateOrCancel(in, "Album ReleaseDate (YYYY-MM-DD)"); //AlbumDate.
+        if (ad == null) return;
+        String st = Utils.readNonEmptyOrCancel(in, "Song Title (to unlink)"); //SongTitle.
+        if (st == null) return;
+        java.sql.Date sd = Utils.readDateOrCancel(in, "Song ReleaseDate (YYYY-MM-DD)"); //SongDate.
+        if (sd == null) return;
+
+        Utils.printReview(new String[][]{ //Display summary for user before committing.
+                {"AlbumTitle", at},
+                {"AlbumDate", ad.toString()},
+                {"SongTitle", st},
+                {"SongDate", sd.toString()}
+        });
+        if (!Utils.confirmProceed(in, "Delete this Has link?")) return; //Require user confirmation.
+
+        final String sql = "DELETE FROM Has WHERE AlbumTitle=? AND AlbumDate=? AND SongTitle=? AND SongDate=?"; //SQL statement using composite PK
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared statement for delete
+            ps.setString(1, at); //Bind AlbumTitle.
+            ps.setDate(2, ad); //Bind AlbumDate.
+            ps.setString(3, st); //Bind SongTitle.
+            ps.setDate(4, sd); //Bind SongDate.
+            int rows = ps.executeUpdate(); //Execute.
+            System.out.println(rows == 1 ? "Link deleted.\n" : "No matching link.\n"); //User feedback print
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            Utils.SqlErrorHandler(e); } //User-friendly hints
     }
 
 
