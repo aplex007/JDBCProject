@@ -95,7 +95,7 @@
   - Standardized header output formatting across multiple query functions: AlbumsByProducer(), SongsAndGenre(),
     AlbumTrackList(), and SongsByArtist()
 
-- Tested all functions and menu options in each class file to ensure correct operation: 
+- Tested all functions and menu options in each class file to ensure correct operation:
   - RelationshipMenu, QueryMenu, UtilityMenu, SongMenu, MusicStreamCLI, AlbumMenu, ArtistMenu, GenreMenu, and ProducerMenu
 
 - Documented individual contributions in ReadMe.txt file
