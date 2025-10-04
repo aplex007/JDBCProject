@@ -140,7 +140,7 @@ public class GenreMenu {
     }
     public void listGenres(){
         final String sql = "SELECT Name FROM Genre ORDER BY Name"; //SQL select
-        final int w1 = 0; //Column width
+        final int w1 = 30; //Column width
 
         System.out.printf("%-" + w1 + "s%n", "Name"); //Header
         System.out.println("-".repeat(w1)); //Rule line
@@ -163,10 +163,64 @@ public class GenreMenu {
         }
     }
     private void searchGenres(){
-        //need to implement
+        String term = Utils.readLineOrCancel(in,
+                "Genre Name contains (type 'list' to list all; 'q' to cancel): ");
+        if (term == null) return;
+        term = term.trim();
+
+        if (term.equalsIgnoreCase("list")) { listGenres(); return; }
+        if (term.isEmpty()) {
+            System.out.println("(Nothing entered. Type 'list' to show all.)\n");
+            return;
+        }
+
+        final String sql = "SELECT Name FROM Genre WHERE Name LIKE ? ORDER BY Name";
+        System.out.printf("%-25s%n", "Name");
+        System.out.println("-".repeat(25));
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            String like = "%" + term + "%";
+            ps.setString(1, like);
+            try (ResultSet rs = ps.executeQuery()) {
+                boolean any = false;
+                while (rs.next()) {
+                    any = true;
+                    System.out.printf("%-25s%n", rs.getString("Name"));
+                }
+                if (!any) System.out.println("(no rows)");
+                System.out.println();
+            }
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
     private void deleteGenre(){
-        //need to implement
+        // Let user view existing genres first
+        System.out.print("Type 'list' to view genres first, or press Enter to continue (or 'q' to cancel): ");
+        String s = in.nextLine().trim();
+        if (Utils.isCancel(s)) { System.out.println("(Operation cancelled)\n"); return; }
+        if (s.equalsIgnoreCase("list")) { listGenres(); }
+
+        // Ask for genre name
+        String name = Utils.readNonEmptyOrCancel(in, "Genre Name (to delete)");
+        if (name == null) return;
+
+        System.out.println("WARNING: Deleting may cascade to related rows (BelongsTo)."); // Cascade reminder
+        Utils.printReview(new String[][]{
+                {"Name", name}
+        });
+        if (!Utils.confirmProceed(in, "Delete this genre?")) return; // Require confirmation
+
+        final String sql = "DELETE FROM Genre WHERE Name = ?"; // SQL statement
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { // Prepared statement for delete
+            ps.setString(1, name); // Bind name
+            int rows = ps.executeUpdate();
+            System.out.println(rows == 1 ? "Genre deleted.\n" : "No matching genre (0 rows deleted).\n"); // Feedback
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
 
 }
