@@ -163,7 +163,37 @@ public class GenreMenu {
         }
     }
     private void searchGenres(){
-        //need to implement
+        String term = Utils.readLineOrCancel(in,
+                "Genre Name contains (type 'list' to list all; 'q' to cancel): ");
+        if (term == null) return;
+        term = term.trim();
+
+        if (term.equalsIgnoreCase("list")) { listGenres(); return; }
+        if (term.isEmpty()) {
+            System.out.println("(Nothing entered. Type 'list' to show all.)\n");
+            return;
+        }
+
+        final String sql = "SELECT Name FROM Genre WHERE Name LIKE ? ORDER BY Name";
+        System.out.printf("%-25s%n", "Name");
+        System.out.println("-".repeat(25));
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            String like = "%" + term + "%";
+            ps.setString(1, like);
+            try (ResultSet rs = ps.executeQuery()) {
+                boolean any = false;
+                while (rs.next()) {
+                    any = true;
+                    System.out.printf("%-25s%n", rs.getString("Name"));
+                }
+                if (!any) System.out.println("(no rows)");
+                System.out.println();
+            }
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
     private void deleteGenre(){
         //need to implement
