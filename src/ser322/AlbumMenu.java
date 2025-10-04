@@ -66,21 +66,30 @@ public class AlbumMenu {
                 String linkProducer = in.nextLine().trim();
                 System.out.println();
                 if (linkProducer.equalsIgnoreCase("y")) {
-                    String producerName = Utils.readNonEmptyOrCancel(in,"Producer Name to link");
-                    if (!new ProducerMenu(conn, in).producerExists(producerName)) {
-                        System.out.print("Producer '" + producerName + "' not found. Do you want to add this producer first? (y/n): ");
-                        String input = in.nextLine().trim();
-                        System.out.println();
-                        if (input.equalsIgnoreCase("y")) {
-                            new ProducerMenu(conn, in).addProducer();// reuse existing addProducer method
-                        } else {
-                            System.out.println("Cannot link producer. Operation cancelled.");
-                            return;
-                        }
+                    // Changed: use explicit-quit and re-prompt instead of cancelling the whole method.
+                    String producerName = null;
+                    while (true) {
+                        System.out.print("Producer Name to link (or 'q' to skip): ");
+                        String s = in.nextLine().trim();
+                        if (Utils.isQuitWord(s)) { producerName = null; break; } //Skip linking producer
+                        if (!s.isBlank()) { producerName = s; break; } //Got a value
+                        System.out.println("Value is required. Try again.");
                     }
-                    // Insert into ProducedBy table if not already added
-                    if(!new RelationshipMenu(conn, in).albumHasProducer(title, releaseDate)) {
-                        new RelationshipMenu(conn, in).linkProducedBy(producerName, title, releaseDate);
+                    if (producerName != null) {
+                        if (!new ProducerMenu(conn, in).producerExists(producerName)) {
+                            System.out.print("Producer '" + producerName + "' not found. Do you want to add this producer first? (y/n): ");
+                            String input = in.nextLine().trim();
+                            System.out.println();
+                            if (input.equalsIgnoreCase("y")) {
+                                new ProducerMenu(conn, in).addProducer(); // reuse existing addProducer method
+                            } else {
+                                System.out.println("Cannot link producer. Skipping producer link.\n"); // Changed: do not return; continue flow
+                            }
+                        }
+                        // Insert into ProducedBy table if not already added
+                        if(!new RelationshipMenu(conn, in).albumHasProducer(title, releaseDate)) {
+                            new RelationshipMenu(conn, in).linkProducedBy(producerName, title, releaseDate);
+                        }
                     }
                 }
             }
@@ -92,22 +101,41 @@ public class AlbumMenu {
                 String linkArtist = in.nextLine().trim();
                 System.out.println();
                 if (linkArtist.equalsIgnoreCase("y")) {
-                    String artistName = Utils.readNonEmptyOrCancel(in, "Artist Name to link");
-                    java.sql.Date artistDebut = Utils.readDateOrCancel(in, "Artist Debut Date (YYYY-MM-DD)"); // assuming you have a utility for this
-                    if (!new ArtistMenu(conn, in).artistExists(artistName, artistDebut)) {
-                        System.out.print("Artist '" + artistName + "' with debut " + artistDebut + " not found. Do you want to add this artist first? (y/n): ");
-                        String input = in.nextLine().trim();
-                        System.out.println();
-                        if (input.equalsIgnoreCase("y")) {
-                            new ArtistMenu(conn, in).addArtist(); // reuse existing addArtist method
-                        } else {
-                            System.out.println("Cannot link artist. Operation cancelled.");
-                            return;
+                    // Changed: explicit-quit + re-prompt
+                    String artistName = null;
+                    while (true) {
+                        System.out.print("Artist Name to link (or 'q' to skip): ");
+                        String s = in.nextLine().trim();
+                        if (Utils.isQuitWord(s)) { artistName = null; break; } //Skip linking artist
+                        if (!s.isBlank()) { artistName = s; break; }
+                        System.out.println("Value is required. Try again.");
+                    }
+                    java.sql.Date artistDebut = null;
+                    if (artistName != null) {
+                        while (true) {
+                            System.out.print("Artist Debut Date (YYYY-MM-DD) (or 'q' to skip): ");
+                            String s = in.nextLine().trim();
+                            if (Utils.isQuitWord(s)) { artistDebut = null; break; } //Skip linking artist
+                            try { artistDebut = java.sql.Date.valueOf(s); break; }
+                            catch (IllegalArgumentException iae) { System.out.println("Invalid date format. Use YYYY-MM-DD."); }
                         }
                     }
-                    // Insert into RecordedBy table if not already linked
-                    if (!new RelationshipMenu(conn, in).albumHasArtist(title, releaseDate)) {
-                        new RelationshipMenu(conn, in).linkRecordedBy(artistName, artistDebut, title, releaseDate);
+
+                    if (artistName != null && artistDebut != null) {
+                        if (!new ArtistMenu(conn, in).artistExists(artistName, artistDebut)) {
+                            System.out.print("Artist '" + artistName + "' with debut " + artistDebut + " not found. Do you want to add this artist first? (y/n): ");
+                            String input = in.nextLine().trim();
+                            System.out.println();
+                            if (input.equalsIgnoreCase("y")) {
+                                new ArtistMenu(conn, in).addArtist(); // reuse existing addArtist method
+                            } else {
+                                System.out.println("Cannot link artist. Skipping artist link.\n"); // Changed: do not return; continue flow
+                            }
+                        }
+                        // Insert into RecordedBy table if not already linked
+                        if (!new RelationshipMenu(conn, in).albumHasArtist(title, releaseDate)) {
+                            new RelationshipMenu(conn, in).linkRecordedBy(artistName, artistDebut, title, releaseDate);
+                        }
                     }
                 }
             }
@@ -120,53 +148,56 @@ public class AlbumMenu {
                 System.out.println();
 
                 if (linkSong.equalsIgnoreCase("y")) {
-                    String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link");
-                    if (songTitle == null) {
-                        System.out.println("Operation cancelled.\n");
-                        return;
+                    // Changed: explicit-quit + re-prompt for title
+                    String songTitle = null;
+                    while (true) {
+                        System.out.print("Song Title to link (or 'q' to skip): ");
+                        String s = in.nextLine().trim();
+                        if (Utils.isQuitWord(s)) { songTitle = null; break; } //Skip linking song
+                        if (!s.isBlank()) { songTitle = s; break; }
+                        System.out.println("Value is required. Try again.");
                     }
 
-                    String songDateStr = Utils.readNonEmptyOrCancel(in, "Song Release Date (YYYY-MM-DD)");
-                    if (songDateStr == null) {
-                        System.out.println("Operation cancelled.\n");
-                        return;
-                    }
-
+                    // Changed: explicit-quit + re-prompt for date
                     java.sql.Date songDate = null;
-                    try {
-                        songDate = java.sql.Date.valueOf(songDateStr);
-                    } catch (IllegalArgumentException e) {
-                        System.out.println("Invalid date format. Operation cancelled.\n");
-                        return;
-                    }
-
-                    if (!new SongMenu(conn, in).songExists(songTitle, songDate)) {
-                        System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): ");
-                        String input = in.nextLine().trim();
-                        System.out.println();
-                        if (input.equalsIgnoreCase("y")) {
-                            new SongMenu(conn, in).addSong(); // reuse existing addSong method
-                        } else {
-                            System.out.println("Cannot link song. Operation cancelled.\n");
-                            return;
+                    if (songTitle != null) {
+                        while (true) {
+                            System.out.print("Song Release Date (YYYY-MM-DD) (or 'q' to skip): ");
+                            String s = in.nextLine().trim();
+                            if (Utils.isQuitWord(s)) { songDate = null; break; } //Skip linking song
+                            try { songDate = java.sql.Date.valueOf(s); break; }
+                            catch (IllegalArgumentException e) { System.out.println("Invalid date format. Use YYYY-MM-DD."); }
                         }
                     }
 
-                    // Insert into Has relationship table if not already linked
-                    if (!new RelationshipMenu(conn, in).albumHasSong(title, releaseDate)) {
-                        int trackNumber;
-                        System.out.println();
-                        while (true) {
-                            System.out.print("Enter track number: ");
-                            String trackInput = in.nextLine().trim();
-                            try {
-                                trackNumber = Integer.parseInt(trackInput);
-                                break;
-                            } catch (NumberFormatException e) {
-                                System.out.println("Invalid number. Please enter an integer.\n");
+                    if (songTitle != null && songDate != null) {
+                        if (!new SongMenu(conn, in).songExists(songTitle, songDate)) {
+                            System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): ");
+                            String input = in.nextLine().trim();
+                            System.out.println();
+                            if (input.equalsIgnoreCase("y")) {
+                                new SongMenu(conn, in).addSong(); // reuse existing addSong method
+                            } else {
+                                System.out.println("Cannot link song. Skipping song link.\n"); // Changed: do not return; continue flow
                             }
                         }
-                        new RelationshipMenu(conn, in).linkHas(songTitle, songDate, title, releaseDate, trackNumber);
+
+                        // Insert into Has relationship table if not already linked
+                        if (!new RelationshipMenu(conn, in).albumHasSong(title, releaseDate)) {
+                            int trackNumber;
+                            System.out.println();
+                            while (true) {
+                                System.out.print("Enter track number: ");
+                                String trackInput = in.nextLine().trim();
+                                try {
+                                    trackNumber = Integer.parseInt(trackInput);
+                                    break;
+                                } catch (NumberFormatException e) {
+                                    System.out.println("Invalid number. Please enter an integer.\n");
+                                }
+                            }
+                            new RelationshipMenu(conn, in).linkHas(songTitle, songDate, title, releaseDate, trackNumber);
+                        }
                     }
                 }
             }
