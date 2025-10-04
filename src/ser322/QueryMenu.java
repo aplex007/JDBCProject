@@ -90,6 +90,9 @@ public class QueryMenu {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, name);
             try (ResultSet rs = ps.executeQuery()) {
+                System.out.println();
+                System.out.printf("%-30s %-12s%n", "Title", "StageName");
+                System.out.println("--------------------------------------------------");
                 while (rs.next()) {
                     System.out.printf("%-30s %-20s%n",
                             rs.getString("SongTitle"),
