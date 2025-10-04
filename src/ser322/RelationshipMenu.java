@@ -457,9 +457,52 @@ public class RelationshipMenu {
         }
     }
 
-    private void addBelongsTo() {
-        //need to implement
+    private void addBelongsTo() { // Insert row into BelongsTo
+        String st; // SongTitle
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Song Title (type 'list' to list songs; or 'q' to cancel): ");
+            if (s == null) return; // Cancel
+            if (s.equalsIgnoreCase("list")) { listSongsQuickView(); continue; } // Show songs
+            st = s; break; // Got song title
+        }
+
+        java.sql.Date sd; // SongDate
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Song ReleaseDate YYYY-MM-DD (type 'list' to list songs; or 'q' to cancel): ");
+            if (s == null) return; // Cancel
+            if (s.equalsIgnoreCase("list")) { listSongsQuickView(); continue; } // Show songs
+            try { sd = java.sql.Date.valueOf(s.trim()); break; } // Parse date
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } // Retry
+        }
+
+        String gn; // GenreName
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Genre Name (type 'list' to list genres; or 'q' to cancel): ");
+            if (s == null) return; // Cancel
+            if (s.equalsIgnoreCase("list")) { listGenres(); continue; } // Show genres
+            gn = s; break; // Got genre name
+        }
+
+        Utils.printReview(new String[][]{ // Display summary before committing
+                {"SongTitle", st},
+                {"SongDate", sd.toString()},
+                {"GenreName", gn}
+        });
+        if (!Utils.confirmProceed(in, "Create this BelongsTo link?")) return; // Require confirmation
+
+        final String sql = "INSERT INTO BelongsTo (SongTitle, SongDate, GenreName) VALUES (?, ?, ?)"; // Insert SQL
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, st); // Bind
+            ps.setDate(2, sd);   // Bind
+            ps.setString(3, gn); // Bind
+            int rows = ps.executeUpdate(); // Execute
+            System.out.println(rows == 1 ? "Link inserted.\n" : "No rows inserted.\n"); // Feedback
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql); // Show attempted SQL
+            Utils.SqlErrorHandler(e); // Friendly hints
+        }
     }
+
     public void linkBelongsTo(String songTitle, java.sql.Date songDate, String genreName) {
         final String sql = "INSERT INTO BelongsTo (SongTitle, SongDate, GenreName) VALUES (?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -474,11 +517,66 @@ public class RelationshipMenu {
         }
     }
 
-    private void listBelongsTo() {
-        //need to implement
+    private void listBelongsTo() { // List all BelongsTo rows
+        final String sql = "SELECT SongTitle, SongDate, GenreName FROM BelongsTo ORDER BY SongTitle, SongDate, GenreName";
+        final int w1 = 30, w2 = 12, w3 = 24; // Column widths
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n", "SongTitle", "SongDate", "GenreName"); // Header
+        System.out.println("-".repeat(w1 + w2 + w3 + 4)); // Rule line
+
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            boolean any = false;
+            while (rs.next()) {
+                any = true;
+                System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n",
+                        rs.getString(1), rs.getDate(2), rs.getString(3));
+            }
+            if (!any) System.out.println("(no rows)");
+            System.out.println();
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
-    private void deleteBelongsTo() {
-        //need to implement
+    private void deleteBelongsTo() { // Delete a Song–Genre link
+        System.out.print("Type 'list' to view links first, or press Enter to continue (or 'q' to cancel): ");
+        String s0 = in.nextLine().trim();
+        if (s0.equalsIgnoreCase("q") || s0.equalsIgnoreCase("quit")
+                || s0.equalsIgnoreCase("cancel") || s0.equals("0")
+                || s0.equalsIgnoreCase("back")) {
+            System.out.println("(Operation cancelled)\n");
+            return;
+        }
+        if (s0.equalsIgnoreCase("list")) listBelongsTo(); // Assuming you have a listBelongsTo() function
+
+        String st = Utils.readNonEmptyOrCancel(in, "Song Title (to unlink)");
+        if (st == null) return;
+
+        java.sql.Date sd = Utils.readDateOrCancel(in, "Song Release Date (YYYY-MM-DD)");
+        if (sd == null) return;
+
+        String gn = Utils.readNonEmptyOrCancel(in, "Genre Name (to unlink)");
+        if (gn == null) return;
+
+        // Print summary for user confirmation
+        Utils.printReview(new String[][]{
+                {"SongTitle", st},
+                {"SongDate", sd.toString()},
+                {"GenreName", gn}
+        });
+
+        if (!Utils.confirmProceed(in, "Delete this BelongsTo link?")) return;
+
+        final String sql = "DELETE FROM BelongsTo WHERE SongTitle=? AND SongDate=? AND GenreName=?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, st);
+            ps.setDate(2, sd);
+            ps.setString(3, gn);
+            int rows = ps.executeUpdate();
+            System.out.println(rows == 1 ? "Link deleted.\n" : "No matching link.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
     }
 
     //QuickView list helpers
@@ -551,6 +649,7 @@ public class RelationshipMenu {
         } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); }
     }
 
+    //Linkage checking methods for entities/relations.
     public boolean albumHasProducer(String title, java.sql.Date releaseDate) {
         final String sql = "SELECT 1 FROM ProducedBy WHERE AlbumTitle = ? AND AlbumDate = ? LIMIT 1";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
