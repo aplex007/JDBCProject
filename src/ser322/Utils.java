@@ -98,4 +98,14 @@ public class Utils {
         }
         if (hint != null) System.err.println("Hint: " + hint);
     }
+
+    public static boolean isQuitWord(String s) {
+        if (s == null) return true;
+        s = s.trim();
+        return s.equalsIgnoreCase("q") || s.equalsIgnoreCase("quit")
+                || s.equalsIgnoreCase("cancel") || s.equalsIgnoreCase("back")
+                || s.equals("0");
+    }
+
+
 }

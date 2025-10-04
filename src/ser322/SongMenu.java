@@ -48,12 +48,12 @@ public class SongMenu {
 
         System.out.print("Songwriter (optional; Enter = NULL; or 'q' to cancel): "); //Optional songwriter
         String swInput = in.nextLine(); //Raw input
-        if (Utils.isCancel(swInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel
+        if (Utils.isQuitWord(swInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel only on explicit quit words
         String songWriter = swInput.trim().isEmpty() || swInput.equalsIgnoreCase("null") ? null : swInput.trim(); //Normalize
 
         System.out.print("Duration (optional; format HH:MM:SS; Enter = NULL; or 'q' to cancel): "); //Optional duration
         String durInput = in.nextLine(); //Raw input
-        if (Utils.isCancel(durInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel
+        if (Utils.isQuitWord(durInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel only on explicit quit words
         java.sql.Time duration = null; //Nullable
         if (!durInput.trim().isEmpty() && !durInput.equalsIgnoreCase("null")) { //Only parse if non-empty and not "null"
             try { duration = java.sql.Time.valueOf(durInput.trim()); } //Parse to HH:MM:SS
