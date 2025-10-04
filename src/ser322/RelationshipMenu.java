@@ -136,7 +136,11 @@ public class RelationshipMenu {
     private void deleteProducedBy() { //Delete ProducedBy row by (composite key).
         System.out.print("Type 'list' to view links first, or press Enter to continue (or 'q' to cancel): "); //Prompt list.
         String s0 = in.nextLine().trim(); //Read user input.
-        if (Utils.isCancel(s0)) { System.out.println("(Operation cancelled)\n"); return; } //Cancel.
+
+        // Only treat explicit cancel words as cancel; Enter should continue
+        if (s0.equalsIgnoreCase("q") || s0.equalsIgnoreCase("quit")
+                || s0.equalsIgnoreCase("cancel") || s0.equals("0")
+                || s0.equalsIgnoreCase("back")) { System.out.println("(Operation cancelled)\n"); return; } //Cancel.
         if (s0.equalsIgnoreCase("list")) listProducedBy(); //List first.
 
         String at = Utils.readNonEmptyOrCancel(in, "Album Title (to unlink)"); //AlbumTitle.
@@ -165,6 +169,7 @@ public class RelationshipMenu {
             Utils.SqlErrorHandler(e); //User Friendly hints.
         }
     }
+
 
 
     // RecordedBy (Album to Artist)
@@ -266,7 +271,9 @@ public class RelationshipMenu {
     private void deleteRecordedBy() { //Delete by composite key.
         System.out.print("Type 'list' to view links first, or press Enter to continue (or 'q' to cancel): "); //Prompt list.
         String s0 = in.nextLine().trim(); //Read.
-        if (Utils.isCancel(s0)) { System.out.println("(Operation cancelled)\n"); return; } //Cancel.
+        if (s0.equalsIgnoreCase("q") || s0.equalsIgnoreCase("quit")
+                || s0.equalsIgnoreCase("cancel") || s0.equals("0")
+                || s0.equalsIgnoreCase("back")) { System.out.println("(Operation cancelled)\n"); return; } //Cancel.
         if (s0.equalsIgnoreCase("list")) listRecordedBy(); //List.
 
         String at = Utils.readNonEmptyOrCancel(in, "Album Title (to unlink)"); //AlbumTitle.
@@ -299,6 +306,7 @@ public class RelationshipMenu {
             Utils.SqlErrorHandler(e); //User Friendly hints.
         }
     }
+
 
 
     // PerformedBy (Song to Artist)
