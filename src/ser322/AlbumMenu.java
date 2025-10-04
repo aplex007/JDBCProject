@@ -352,19 +352,27 @@ public class AlbumMenu {
     private void deleteAlbum() { //DELETE Album by composite PK. Clear prompts + list affordance.
         String title; //PK part 1
         while (true) { //Loop so user can type 'list' and come back
-            String s = Utils.readLineOrCancel(in,"Enter Album Title to delete (type 'list' to list albums; or 'q' to cancel): "); //Explicit delete prompt
-            if (s == null) return; //User quit.
-            if (s.equalsIgnoreCase("list")) { listAlbums(); continue; } //Show current rows, then re-prompt
-            if (!s.isBlank()) { title = s; break; } //Got a value
+            System.out.print("Enter Album Title to delete (type 'list' to list albums; or 'q' to cancel): "); //Explicit delete prompt
+            String s = in.nextLine(); //Read raw input (do not auto-cancel on blank)
+            String t = (s == null) ? "" : s.trim(); //Normalize
+            // Explicit cancel only (blank is NOT cancel)
+            if (t.equalsIgnoreCase("q") || t.equalsIgnoreCase("quit") || t.equalsIgnoreCase("cancel")
+                    || t.equalsIgnoreCase("back") || t.equals("0")) { System.out.println("(Operation cancelled)\n"); return; } //Cancel.
+            if (t.equalsIgnoreCase("list")) { listAlbums(); continue; } //Show current rows, then re-prompt
+            if (!t.isEmpty()) { title = t; break; } //Got a value
             System.out.println("Value is required. Try again."); //Empty -> reprompt
         }
 
         java.sql.Date release; //PK part 2
         while (true) { //Same pattern for date
-            String s = Utils.readLineOrCancel(in,"Enter ReleaseDate YYYY-MM-DD (type 'list' to list albums; or 'q' to cancel): "); //Explicit delete prompt
-            if (s == null) return; //User quit.
-            if (s.equalsIgnoreCase("list")) { listAlbums(); continue; } //Show table, then re-prompt
-            try { release = java.sql.Date.valueOf(s.trim()); break; } //Strict parse
+            System.out.print("Enter ReleaseDate YYYY-MM-DD (type 'list' to list albums; or 'q' to cancel): "); //Explicit delete prompt
+            String s = in.nextLine(); //Read raw input (do not auto-cancel on blank)
+            String t = (s == null) ? "" : s.trim(); //Normalize
+            // Explicit cancel only (blank is NOT cancel)
+            if (t.equalsIgnoreCase("q") || t.equalsIgnoreCase("quit") || t.equalsIgnoreCase("cancel")
+                    || t.equalsIgnoreCase("back") || t.equals("0")) { System.out.println("(Operation cancelled)\n"); return; } //Cancel.
+            if (t.equalsIgnoreCase("list")) { listAlbums(); continue; } //Show table, then re-prompt
+            try { release = java.sql.Date.valueOf(t); break; } //Strict parse
             catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad date -> reprompt
         }
 
