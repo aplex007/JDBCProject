@@ -79,7 +79,7 @@ public class AlbumMenu {
                         }
                     }
                     // Insert into ProducedBy table
-                    new RelationshipMenu(conn, in).linkProducerToAlbum(producerName, title, releaseDate);
+                    new RelationshipMenu(conn, in).linkProducedBy(producerName, title, releaseDate);
                 }
             }
 
@@ -104,7 +104,7 @@ public class AlbumMenu {
                         }
                     }
                     // Insert into RecordedBy table
-                    new RelationshipMenu(conn, in).linkArtistToAlbum(artistName, artistDebut, title, releaseDate);
+                    new RelationshipMenu(conn, in).linkRecordedBy(artistName, artistDebut, title, releaseDate);
                 }
             }
 
@@ -162,7 +162,7 @@ public class AlbumMenu {
                                 System.out.println("Invalid number. Please enter an integer.\n");
                             }
                         }
-                        new RelationshipMenu(conn, in).linkSongToAlbum(songTitle, songDate, title, releaseDate, trackNumber);
+                        new RelationshipMenu(conn, in).linkHas(songTitle, songDate, title, releaseDate, trackNumber);
                     }
                 }
             }

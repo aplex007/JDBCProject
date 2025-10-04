@@ -110,7 +110,7 @@ public class RelationshipMenu {
         }
     }
 
-    public void linkProducerToAlbum(String producerName, String albumTitle, Date releaseDate) {
+    public void linkProducedBy(String producerName, String albumTitle, Date releaseDate) {
         final String sql = "INSERT INTO ProducedBy (ProducerName, AlbumTitle, AlbumDate) VALUES (?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, producerName);
@@ -259,7 +259,7 @@ public class RelationshipMenu {
         }
     }
 
-    public void linkArtistToAlbum(String artistName, java.sql.Date debutDate, String albumTitle, java.sql.Date albumDate) {
+    public void linkRecordedBy(String artistName, java.sql.Date debutDate, String albumTitle, java.sql.Date albumDate) {
         final String sql = "INSERT INTO RecordedBy (ArtistName, ArtistDebut, AlbumTitle, AlbumDate) VALUES (?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, artistName);
@@ -395,7 +395,7 @@ public class RelationshipMenu {
         //need to implement
     }
 
-    public void linkSongToAlbum(String songTitle, java.sql.Date songDate,
+    public void linkHas(String songTitle, java.sql.Date songDate,
                                 String albumTitle, java.sql.Date albumDate,
                                 int trackNumber) {
         final String sql = "INSERT INTO Has (AlbumTitle, AlbumDate, SongTitle, SongDate, TrackNumber) VALUES (?, ?, ?, ?, ?)";
