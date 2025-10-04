@@ -38,7 +38,7 @@ public class AlbumMenu {
         }
     }
 
-    private void addAlbum() { //INSERT Album row. User prompts for each section and option to quit during entry.
+    public void addAlbum() { //INSERT Album row. User prompts for each section and option to quit during entry.
         String title = Utils.readNonEmptyOrCancel(in, "Album Title");
         //Required Title or cancel
         if (title == null) return;
@@ -78,8 +78,10 @@ public class AlbumMenu {
                             return;
                         }
                     }
-                    // Insert into ProducedBy table
-                    new RelationshipMenu(conn, in).linkProducedBy(producerName, title, releaseDate);
+                    // Insert into ProducedBy table if not already added
+                    if(!new RelationshipMenu(conn, in).albumHasProducer(title, releaseDate)) {
+                        new RelationshipMenu(conn, in).linkProducedBy(producerName, title, releaseDate);
+                    }
                 }
             }
 
@@ -380,6 +382,20 @@ public class AlbumMenu {
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql); //Show attempted SQL
             Utils.SqlErrorHandler(e); //User-friendly hints
+        }
+    }
+
+    public boolean albumExists(String albumTitle, java.sql.Date releaseDate) {
+        final String sql = "SELECT 1 FROM Album WHERE Title = ? AND ReleaseDate = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, releaseDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if album exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
         }
     }
 }

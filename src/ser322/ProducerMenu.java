@@ -46,6 +46,52 @@ public class ProducerMenu {
             ps.setString(1, name);
             ps.executeUpdate();
             System.out.println("Producer added.\n");
+
+            if(!new RelationshipMenu(conn, in).producerHasAlbum(name)){
+                System.out.println("Producer does not have an album linked.");
+                System.out.print("Do you want to link this producer to an existing album? (y/n): ");
+                String linkAlbum = in.nextLine().trim();
+                System.out.println();
+
+                if (linkAlbum.equalsIgnoreCase("y")) {
+                    String albumTitle = Utils.readNonEmptyOrCancel(in, "Album Title to link");
+                    if (albumTitle == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    String albumDateStr = Utils.readNonEmptyOrCancel(in, "Album Release Date (YYYY-MM-DD)");
+                    if (albumDateStr == null) {
+                        System.out.println("Operation cancelled.\n");
+                        return;
+                    }
+
+                    java.sql.Date albumDate = null;
+                    try {
+                        albumDate = java.sql.Date.valueOf(albumDateStr);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Invalid date format. Operation cancelled.\n");
+                        return;
+                    }
+
+                    if (!new AlbumMenu(conn, in).albumExists(albumTitle, albumDate)) {
+                        System.out.print("Album '" + albumTitle + "' not found. Do you want to add this album first? (y/n): ");
+                        String input = in.nextLine().trim();
+                        System.out.println();
+                        if (input.equalsIgnoreCase("y")) {
+                            new AlbumMenu(conn, in).addAlbum(); // addAlbum handles its own linking logic
+                        } else {
+                            System.out.println("Cannot link producer. Operation cancelled.\n");
+                            return;
+                        }
+                    }
+
+                    // Finally link producer to album if not already added
+                    if (!new RelationshipMenu(conn, in).producerHasAlbum(albumTitle)) {
+                        new RelationshipMenu(conn, in).linkProducedBy(name, albumTitle, albumDate);
+                    }
+                }
+            }
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql);
             Utils.SqlErrorHandler(e);

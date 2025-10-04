@@ -564,5 +564,18 @@ public class RelationshipMenu {
         }
     }
 
+    public boolean producerHasAlbum(String name) {
+        final String sql = "SELECT 1 FROM ProducedBy WHERE ProducerName = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, name);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if there is at least one linked album
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false; // assume false on error
+        }
+    }
+
 }
 
