@@ -221,8 +221,13 @@ public class ProducerMenu {
     private void deleteProducer() { //DELETE Producer by PK. Clear prompt + list affordance.
         String name; //PK (single column)
         while (true) { //Loop so user can type 'list' and come back
-            String s =  Utils.readLineOrCancel(in,"Enter Producer Name to delete (type 'list' to list producers; or 'q' to cancel): "); //Explicit delete prompt
-            if (s == null) return; //User quit.
+            System.out.print("Enter Producer Name to delete (type 'list' to list producers; or 'q' to cancel): "); //Explicit delete prompt
+            String s = in.nextLine().trim(); //Read raw input (no auto-cancel on empty)
+            if (s.equalsIgnoreCase("q") || s.equalsIgnoreCase("quit") || s.equalsIgnoreCase("cancel")
+                    || s.equalsIgnoreCase("back") || s.equals("0")) { //Explicit cancel words
+                System.out.println("(Operation cancelled)\n");
+                return;
+            }
             if (s.equalsIgnoreCase("list")) { listProducers(); continue; } //Show current rows, then re-prompt
             if (!s.isBlank()) { name = s; break; } //Got a value
             System.out.println("Value is required. Try again."); //Empty -> reprompt

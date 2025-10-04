@@ -776,7 +776,7 @@ public class RelationshipMenu {
             Utils.SqlErrorHandler(e);
         }
     }
-
+    
     //QuickView list helpers
 
     private void listAlbumsQuickView() { //QuickView albums (Title + ReleaseDate).
