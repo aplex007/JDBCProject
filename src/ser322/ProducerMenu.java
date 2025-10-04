@@ -47,6 +47,7 @@ public class ProducerMenu {
             ps.executeUpdate();
             System.out.println("Producer added.\n");
 
+            //Optional linkage to Album entity
             if(!new RelationshipMenu(conn, in).producerHasAlbum(name)){
                 System.out.println("Producer does not have an album linked.");
                 System.out.print("Do you want to link this producer to an existing album? (y/n): ");
