@@ -1,0 +1,472 @@
+/**
+ * RelationshipMenu manages the relationship tables
+ * in the MusicStreamCLI database application.
+ *
+ * This menu allows users to create, view, and delete associations
+ * between core entities, reflecting how they connect in the music
+ * streaming domain.
+ */
+
+package ser322;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Scanner;
+
+public class RelationshipMenu {
+    private final Connection conn;
+    private final Scanner in;
+
+    public RelationshipMenu(Connection conn, Scanner in) {
+        this.conn = conn;
+        this.in = in;
+    }
+
+    public void show() { //Main Relationships menu.
+        while (true) { //Loop until user backs out.
+            System.out.println("-- Relationships --"); //Header.
+            System.out.println("1) ProducedBy (Album to Producer)"); //ProducedBy submenu.
+            System.out.println("2) RecordedBy (Album to Artist)"); //RecordedBy submenu.
+            System.out.println("3) PerformedBy (Song to Artist)"); //PerformedBy submenu.
+            System.out.println("4) Has        (Album to Song + TrackNumber)"); //Has submenu.
+            System.out.println("5) BelongsTo  (Song to Genre)"); //BelongsTo submenu.
+            System.out.println("0) Back"); //Back to main menu.
+            System.out.print("Choose: "); //Prompt.
+            String c = in.nextLine().trim(); //Read user input choice.
+            System.out.println(); //Spacing line.
+            switch (c) { //Switch to based on user selection
+                case "1" -> producedByMenu(); //Open ProducedBy submenu.
+                case "2" -> recordedByMenu(); //Open RecordedBy submenu.
+                case "3" -> performedByMenu(); //Open PerformedBy submenu.
+                case "4" -> hasMenu(); //Open Has submenu.
+                case "5" -> belongsToMenu(); //Open BelongsTo submenu.
+                case "0" -> { return; } //Back.
+                default -> System.out.println("Invalid choice."); //User feedback print unknown input.
+            }
+        }
+    }
+    // ProducedBy (Album to Producer)
+
+    private void producedByMenu() { //ProducedBy submenu (Add/List/Delete).
+        while (true) { //Loop until back.
+            System.out.println("-- ProducedBy --"); //Header.
+            System.out.println("1) Add producer to album"); //Add link.
+            System.out.println("2) List ProducedBy links"); //List links.
+            System.out.println("3) Delete link"); //Delete link.
+            System.out.println("0) Back"); //Back.
+            System.out.print("Choose: "); //Prompt.
+            String c = in.nextLine().trim(); //Read choice.
+            System.out.println(); //Spacing line.
+            switch (c) { //Switch to based on user selection
+                case "1" -> addProducedBy(); //Add.
+                case "2" -> listProducedBy(); //List.
+                case "3" -> deleteProducedBy(); //Delete.
+                case "0" -> { return; } //Back.
+                default -> System.out.println("Invalid choice."); //User feedback print for invalid choice.
+            }
+        }
+    }
+
+    private void addProducedBy() { //Insert row into ProducedBy.
+        String at; //AlbumTitle.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Album Title (type 'list' to list albums; or 'q' to cancel): "); //Prompt title.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listAlbumsQuickView(); continue; } //Show albums.
+            at = s; break; //Got value.
+        }
+        java.sql.Date ad; //AlbumDate.
+        while (true) { //Prompt with 'list' option.
+            String s = Utils.readLineOrCancel(in, "Album ReleaseDate YYYY-MM-DD (type 'list' to list albums; or 'q' to cancel): "); //Prompt date.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listAlbumsQuickView(); continue; } //Show albums.
+            try { ad = java.sql.Date.valueOf(s.trim()); break; } //Parse date.
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Retry.
+        }
+        String pn; //ProducerName.
+        while (true) { //Prompt with 'list' option.
+            String s = Utils.readLineOrCancel(in, "Producer Name (type 'list' to list producers; or 'q' to cancel): "); //Prompt name.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listProducersQuickView(); continue; } //Show producers.
+            pn = s; break; //Got value.
+        }
+
+        Utils.printReview(new String[][]{ //Show summary for confirmation
+                {"AlbumTitle", at},
+                {"AlbumDate", ad.toString()},
+                {"ProducerName", pn}
+        });
+        if (!Utils.confirmProceed(in, "Create this ProducedBy link?")) return; //Ask for confirmation
+
+        final String sql = "INSERT INTO ProducedBy (AlbumTitle, AlbumDate, ProducerName) VALUES (?, ?, ?)"; //Insert SQL statement.
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared statement.
+            ps.setString(1, at); //Bind title.
+            ps.setDate(2, ad);   //Bind date.
+            ps.setString(3, pn); //Bind producer.
+            int rows = ps.executeUpdate(); //Execute update.
+            System.out.println(rows == 1 ? "Link inserted.\n" : "No rows inserted.\n"); //User feedback.
+        } catch (SQLException e) { //SQL error.
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL.
+            Utils.SqlErrorHandler(e); //Friendly diagnostics
+        }
+    }
+
+    private void listProducedBy() { //List all ProducedBy rows.
+        final String sql = "SELECT AlbumTitle, AlbumDate, ProducerName FROM ProducedBy ORDER BY AlbumTitle, AlbumDate, ProducerName"; //Select SQL statement.
+        final int w1 = 30, w2 = 12, w3 = 30; //Column widths.
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n", "AlbumTitle", "AlbumDate", "ProducerName"); //Header.
+        System.out.println("-".repeat(w1 + w2 + w3 + 4)); //Add rule line
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) { //Prepared statement for Query result.
+            boolean any = false; //Set Any to false for emptiness.
+            while (rs.next()) { //While loop to iterate rows.
+                any = true; //Found at least one.
+                System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s%n", //Print out row.
+                        rs.getString(1), rs.getDate(2), rs.getString(3));
+            }
+            if (!any) System.out.println("(no rows)"); //User feedback print for empty rows.
+            System.out.println(); //Spacing line.
+        } catch (SQLException e) { //Error.
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            Utils.SqlErrorHandler(e); //User Friendly hints.
+        }
+    }
+
+    private void deleteProducedBy() { //Delete ProducedBy row by (composite key).
+        System.out.print("Type 'list' to view links first, or press Enter to continue (or 'q' to cancel): "); //Prompt list.
+        String s0 = in.nextLine().trim(); //Read user input.
+        if (Utils.isCancel(s0)) { System.out.println("(Operation cancelled)\n"); return; } //Cancel.
+        if (s0.equalsIgnoreCase("list")) listProducedBy(); //List first.
+
+        String at = Utils.readNonEmptyOrCancel(in, "Album Title (to unlink)"); //AlbumTitle.
+        if (at == null) return; //Cancel.
+        java.sql.Date ad = Utils.readDateOrCancel(in, "Album ReleaseDate (YYYY-MM-DD)"); //AlbumDate.
+        if (ad == null) return; //Cancel.
+        String pn = Utils.readNonEmptyOrCancel(in, "Producer Name (to unlink)"); //ProducerName.
+        if (pn == null) return; //Cancel.
+
+        Utils.printReview(new String[][]{ //Display summary for user before committing.
+                {"AlbumTitle", at},
+                {"AlbumDate", ad.toString()},
+                {"ProducerName", pn}
+        });
+        if (!Utils.confirmProceed(in, "Delete this ProducedBy link?")) return; //Require user confirmation.
+
+        final String sql = "DELETE FROM ProducedBy WHERE AlbumTitle=? AND AlbumDate=? AND ProducerName=?"; //Delete SQL statement.
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared statement.
+            ps.setString(1, at); //Bind.
+            ps.setDate(2, ad);   //Bind.
+            ps.setString(3, pn); //Bind.
+            int rows = ps.executeUpdate(); //Execute.
+            System.out.println(rows == 1 ? "Link deleted.\n" : "No matching link.\n"); //User feedback print.
+        } catch (SQLException e) { //Error.
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            Utils.SqlErrorHandler(e); //User Friendly hints.
+        }
+    }
+
+
+    // RecordedBy (Album to Artist)
+
+    private void recordedByMenu() { //RecordedBy submenu (Add/List/Delete).
+        while (true) { //Loop until back.
+            System.out.println("-- RecordedBy --"); //Header.
+            System.out.println("1) Add artist to album"); //Add link.
+            System.out.println("2) List RecordedBy links"); //List links.
+            System.out.println("3) Delete link"); //Delete link.
+            System.out.println("0) Back"); //Back.
+            System.out.print("Choose: "); //Prompt.
+            String c = in.nextLine().trim(); //Read choice.
+            System.out.println(); //Spacing line.
+            switch (c) { //Dispatch.
+                case "1" -> addRecordedBy(); //Add.
+                case "2" -> listRecordedBy(); //List.
+                case "3" -> deleteRecordedBy(); //Delete.
+                case "0" -> { return; } //Back.
+                default -> System.out.println("Invalid choice."); //Feedback.
+            }
+        }
+    }
+
+    private void addRecordedBy() { //Insert row into RecordedBy.
+        String at; //AlbumTitle.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Album Title (type 'list' to list albums; or 'q' to cancel): "); //Prompt title.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listAlbumsQuickView(); continue; } //Show albums.
+            at = s; break; //Got title.
+        }
+        java.sql.Date ad; //AlbumDate.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Album ReleaseDate YYYY-MM-DD (type 'list' to list albums; or 'q' to cancel): "); //Prompt date.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listAlbumsQuickView(); continue; } //Show albums.
+            try { ad = java.sql.Date.valueOf(s.trim()); break; } //Parse.
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Retry.
+        }
+        String an; //ArtistName.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Artist StageName (type 'list' to list artists; or 'q' to cancel): "); //Prompt name.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listArtistsQuickView(); continue; } //Show artists.
+            an = s; break; //Got name.
+        }
+        java.sql.Date dd; //ArtistDebut.
+        while (true) {
+            String s = Utils.readLineOrCancel(in, "Artist DebutDate YYYY-MM-DD (type 'list' to list artists; or 'q' to cancel): "); //Prompt debut.
+            if (s == null) return; //Cancel.
+            if (s.equalsIgnoreCase("list")) { listArtistsQuickView(); continue; } //Show artists.
+            try { dd = java.sql.Date.valueOf(s.trim()); break; } //Parse.
+            catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Retry.
+        }
+
+        Utils.printReview(new String[][]{ //Display summary for user before committing.
+                {"AlbumTitle", at},
+                {"AlbumDate", ad.toString()},
+                {"ArtistName", an},
+                {"ArtistDebut", dd.toString()}
+        });
+        if (!Utils.confirmProceed(in, "Create this RecordedBy link?")) return; //Require user confirmation.
+
+        final String sql = "INSERT INTO RecordedBy (AlbumTitle, AlbumDate, ArtistName, ArtistDebut) VALUES (?, ?, ?, ?)"; //Insert SQL statement.
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //Prepared Statement.
+            ps.setString(1, at); //Bind.
+            ps.setDate(2, ad);   //Bind.
+            ps.setString(3, an); //Bind.
+            ps.setDate(4, dd);   //Bind.
+            int rows = ps.executeUpdate(); //Exec.
+            System.out.println(rows == 1 ? "Link inserted.\n" : "No rows inserted.\n"); //User feedback print.
+        } catch (SQLException e) { //Error.
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            Utils.SqlErrorHandler(e); //User Friendly hints.
+        }
+    }
+
+    private void listRecordedBy() { //List all RecordedBy rows.
+        final String sql = "SELECT AlbumTitle, AlbumDate, ArtistName, ArtistDebut FROM RecordedBy ORDER BY AlbumTitle, AlbumDate, ArtistName, ArtistDebut"; //Select.
+        final int w1 = 30, w2 = 12, w3 = 24, w4 = 12; //Column widths.
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s  %-" + w4 + "s%n", "AlbumTitle", "AlbumDate", "ArtistName", "ArtistDebut"); //Header.
+        System.out.println("-".repeat(w1 + w2 + w3 + w4 + 6)); //Add rule line
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) { //PS + RS.
+            boolean any = false; //Set Any to false for emptiness.
+            while (rs.next()) { //While loop to iterate rows.
+                any = true;
+                System.out.printf("%-" + w1 + "s  %-" + w2 + "s  %-" + w3 + "s  %-" + w4 + "s%n",
+                        rs.getString(1), rs.getDate(2), rs.getString(3), rs.getDate(4)); //Print.
+            }
+            if (!any) System.out.println("(no rows)"); //Empty.
+            System.out.println(); //Space.
+        } catch (SQLException e) { //Error.
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            Utils.SqlErrorHandler(e); //User Friendly hints.
+        }
+    }
+
+    private void deleteRecordedBy() { //Delete by composite key.
+        System.out.print("Type 'list' to view links first, or press Enter to continue (or 'q' to cancel): "); //Prompt list.
+        String s0 = in.nextLine().trim(); //Read.
+        if (Utils.isCancel(s0)) { System.out.println("(Operation cancelled)\n"); return; } //Cancel.
+        if (s0.equalsIgnoreCase("list")) listRecordedBy(); //List.
+
+        String at = Utils.readNonEmptyOrCancel(in, "Album Title (to unlink)"); //AlbumTitle.
+        if (at == null) return;
+        java.sql.Date ad = Utils.readDateOrCancel(in, "Album ReleaseDate (YYYY-MM-DD)"); //AlbumDate.
+        if (ad == null) return;
+        String an = Utils.readNonEmptyOrCancel(in, "Artist StageName (to unlink)"); //ArtistName.
+        if (an == null) return;
+        java.sql.Date dd = Utils.readDateOrCancel(in, "Artist DebutDate (YYYY-MM-DD)"); //ArtistDebut.
+        if (dd == null) return;
+
+        Utils.printReview(new String[][]{ //Display summary for user before committing.
+                {"AlbumTitle", at},
+                {"AlbumDate", ad.toString()},
+                {"ArtistName", an},
+                {"ArtistDebut", dd.toString()}
+        });
+        if (!Utils.confirmProceed(in, "Delete this RecordedBy link?")) return; //Require user confirmation.
+
+        final String sql = "DELETE FROM RecordedBy WHERE AlbumTitle=? AND AlbumDate=? AND ArtistName=? AND ArtistDebut=?"; //Delete SQL.
+        try (PreparedStatement ps = conn.prepareStatement(sql)) { //PS.
+            ps.setString(1, at); //Bind.
+            ps.setDate(2, ad); //Bind.
+            ps.setString(3, an); //Bind.
+            ps.setDate(4, dd); //Bind.
+            int rows = ps.executeUpdate();  //Execute
+            System.out.println(rows == 1 ? "Link deleted.\n" : "No matching link.\n"); //User feedback print.
+        } catch (SQLException e) { //Error.
+            System.err.println("SQL attempted: " + sql); //Show attempted SQL
+            Utils.SqlErrorHandler(e); //User Friendly hints.
+        }
+    }
+
+
+    // PerformedBy (Song to Artist)
+
+    private void performedByMenu() { //PerformedBy submenu (Add/List/Delete).
+        while (true) { //Loop until back.
+            System.out.println("-- PerformedBy --"); //Header.
+            System.out.println("1) Add artist to song"); //Add link.
+            System.out.println("2) List PerformedBy links"); //List.
+            System.out.println("3) Delete link"); //Delete.
+            System.out.println("0) Back"); //Back.
+            System.out.print("Choose: "); //Prompt.
+            String c = in.nextLine().trim(); //Read.
+            System.out.println(); //Space.
+            switch (c) { //Dispatch.
+                case "1" -> addPerformedBy(); //Add.
+                case "2" -> listPerformedBy(); //List.
+                case "3" -> deletePerformedBy(); //Delete.
+                case "0" -> { return; } //Back.
+                default -> System.out.println("Invalid choice."); //Feedback.
+            }
+        }
+    }
+
+    private void addPerformedBy() {
+        //need to implement
+    }
+
+    private void listPerformedBy() {
+        //need to implement
+    }
+
+    private void deletePerformedBy() {
+        //need to implement
+    }
+
+
+    // Has (Album to Song (+ TrackNumber))
+    private void hasMenu() { //Has submenu (Add/List/Delete).
+        while (true) { //Loop until back.
+            System.out.println("-- Has (album tracks) --"); //Header.
+            System.out.println("1) Add song to album (with track)"); //Add link.
+            System.out.println("2) List Has links"); //List.
+            System.out.println("3) Delete link"); //Delete.
+            System.out.println("0) Back"); //Back.
+            System.out.print("Choose: "); //Prompt.
+            String c = in.nextLine().trim(); //Read.
+            System.out.println(); //Space.
+            switch (c) { //Dispatch.
+                case "1" -> addHas(); //Add.
+                case "2" -> listHas(); //List.
+                case "3" -> deleteHas(); //Delete.
+                case "0" -> { return; } //Back.
+                default -> System.out.println("Invalid choice."); //Feedback.
+            }
+        }
+    }
+
+    private void addHas() {
+        //need to implement
+    }
+    private void listHas() {
+        //need to implement
+    }
+    private void deleteHas() {
+        //need to implement
+    }
+
+
+    //BelongsTo (Song to Genre)
+    private void belongsToMenu() { //BelongsTo submenu (Add/List/Delete).
+        while (true) { //Loop until back.
+            System.out.println("-- BelongsTo (song genres) --"); //Header.
+            System.out.println("1) Tag song with genre"); //Add link.
+            System.out.println("2) List BelongsTo links"); //List links.
+            System.out.println("3) Delete link"); //Delete link.
+            System.out.println("0) Back"); //Back.
+            System.out.print("Choose: "); //Prompt.
+            String c = in.nextLine().trim(); //Read.
+            System.out.println(); //Space.
+            switch (c) { //Dispatch.
+                case "1" -> addBelongsTo(); //Add.
+                case "2" -> listBelongsTo(); //List.
+                case "3" -> deleteBelongsTo(); //Delete.
+                case "0" -> { return; } //Back.
+                default -> System.out.println("Invalid choice."); //Feedback.
+            }
+        }
+    }
+
+    private void addBelongsTo() {
+        //need to implement
+    }
+    private void listBelongsTo() {
+        //need to implement
+    }
+    private void deleteBelongsTo() {
+        //need to implement
+    }
+
+    //QuickView list helpers
+
+    private void listAlbumsQuickView() { //QuickView albums (Title + ReleaseDate).
+        final String sql = "SELECT Title, ReleaseDate FROM Album ORDER BY Title, ReleaseDate"; //Select.
+        final int w1 = 30, w2 = 12; //Widths.
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s%n", "Title", "ReleaseDate"); //Header.
+        System.out.println("-".repeat(w1 + w2 + 2)); //Rule.
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) { //PS + RS.
+            boolean any = false; //Flag.
+            while (rs.next()) { any = true; System.out.printf("%-" + w1 + "s  %-" + w2 + "s%n",
+                    rs.getString(1), rs.getDate(2)); } //Print.
+            if (!any) System.out.println("(no rows)"); //Empty.
+            System.out.println(); //Space.
+        } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); } //Error.
+    }
+
+    private void listArtistsQuickView() { //QuickView artists (StageName + DebutDate).
+        final String sql = "SELECT StageName, DebutDate FROM Artist ORDER BY StageName, DebutDate"; //Select.
+        final int w1 = 24, w2 = 12; //Widths.
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s%n", "StageName", "DebutDate"); //Header.
+        System.out.println("-".repeat(w1 + w2 + 2)); //Rule.
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            boolean any = false;
+            while (rs.next()) { any = true; System.out.printf("%-" + w1 + "s  %-" + w2 + "s%n",
+                    rs.getString(1), rs.getDate(2)); }
+            if (!any) System.out.println("(no rows)");
+            System.out.println();
+        } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); }
+    }
+
+    private void listSongsQuickView() { //QuickView songs (Title + ReleaseDate).
+        final String sql = "SELECT Title, ReleaseDate FROM Song ORDER BY Title, ReleaseDate"; //Select.
+        final int w1 = 30, w2 = 12; //Widths.
+        System.out.printf("%-" + w1 + "s  %-" + w2 + "s%n", "Title", "ReleaseDate"); //Header.
+        System.out.println("-".repeat(w1 + w2 + 2)); //Rule.
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            boolean any = false;
+            while (rs.next()) { any = true; System.out.printf("%-" + w1 + "s  %-" + w2 + "s%n",
+                    rs.getString(1), rs.getDate(2)); }
+            if (!any) System.out.println("(no rows)");
+            System.out.println();
+        } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); }
+    }
+
+    private void listProducersQuickView() { //QuickView producers (Name).
+        final String sql = "SELECT Name FROM Producer ORDER BY Name"; //Select.
+        final int w1 = 30; //Width.
+        System.out.printf("%-" + w1 + "s%n", "Name"); //Header.
+        System.out.println("-".repeat(w1)); //Rule.
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            boolean any = false;
+            while (rs.next()) { any = true; System.out.printf("%-" + w1 + "s%n", rs.getString(1)); }
+            if (!any) System.out.println("(no rows)");
+            System.out.println();
+        } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); }
+    }
+
+    private void listGenresQuickView() { //QuickView genres (Name).
+        final String sql = "SELECT Name FROM Genre ORDER BY Name"; //Select.
+        final int w1 = 20; //Width.
+        System.out.printf("%-" + w1 + "s%n", "Name"); //Header.
+        System.out.println("-".repeat(w1)); //Rule.
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            boolean any = false;
+            while (rs.next()) { any = true; System.out.printf("%-" + w1 + "s%n", rs.getString(1)); }
+            if (!any) System.out.println("(no rows)");
+            System.out.println();
+        } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); }
+    }
+}
+
