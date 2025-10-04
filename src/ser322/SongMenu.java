@@ -490,8 +490,13 @@ public class SongMenu {
         // Ask for Title with option to list or cancel
         String title; //PK part 1
         while (true) { //Loop so user can type 'list' and come back
-            String s = Utils.readLineOrCancel(in,"Enter Song Title to delete (type 'list' to list songs; or 'q' to cancel): "); //Explicit delete prompt
+            System.out.print("Enter Song Title to delete (type 'list' to list songs; or 'q' to cancel): "); //Explicit delete prompt
+            String s = in.nextLine(); //Read raw input
             if (s == null) return; //User quit.
+            s = s.trim(); //Normalize
+            if (s.equalsIgnoreCase("q") || s.equalsIgnoreCase("quit")
+                    || s.equalsIgnoreCase("cancel") || s.equals("0")
+                    || s.equalsIgnoreCase("back")) { System.out.println("(Operation cancelled)\n"); return; } //Explicit cancel only
             if (s.equalsIgnoreCase("list")) { listSongs(); continue; } //Show current rows, then re-prompt
             if (!s.isBlank()) { title = s; break; } //Got a value
             System.out.println("Value is required. Try again."); //Empty -> reprompt
@@ -499,10 +504,16 @@ public class SongMenu {
 
         // Ask for ReleaseDate with option to list or cancel
         java.sql.Date release; //PK part 2
-        while (true) {String s = Utils.readLineOrCancel(in,"Enter ReleaseDate YYYY-MM-DD (type 'list' to list songs; or 'q' to cancel): "); //Explicit delete prompt
+        while (true) { //Same pattern for date
+            System.out.print("Enter ReleaseDate YYYY-MM-DD (type 'list' to list songs; or 'q' to cancel): "); //Explicit delete prompt
+            String s = in.nextLine(); //Read raw input
             if (s == null) return; //User quit.
+            s = s.trim(); //Normalize
+            if (s.equalsIgnoreCase("q") || s.equalsIgnoreCase("quit")
+                    || s.equalsIgnoreCase("cancel") || s.equals("0")
+                    || s.equalsIgnoreCase("back")) { System.out.println("(Operation cancelled)\n"); return; } //Explicit cancel only
             if (s.equalsIgnoreCase("list")) { listSongs(); continue; } //Show table, then re-prompt
-            try { release = java.sql.Date.valueOf(s.trim()); break; } //Strict parse
+            try { release = java.sql.Date.valueOf(s); break; } //Strict parse
             catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad date -> reprompt
         }
 
