@@ -47,6 +47,47 @@ public class GenreMenu {
             ps.setString(1, name); //Bind name
             int rows = ps.executeUpdate(); //Execute
             System.out.println(rows == 1 ? "Genre inserted.\n" : "No rows inserted.\n"); //User feedback
+
+            if (!new RelationshipMenu(conn, in).genreHasSong(name)) {
+                System.out.println("Genre does not have any songs linked.");
+                System.out.print("Do you want to link a song to this genre? (y/n): ");
+                String linkSong = in.nextLine().trim();
+                System.out.println();
+
+                if (linkSong.equalsIgnoreCase("y")) {
+                    String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link");
+                    if (songTitle == null) { System.out.println("Operation cancelled.\n"); return; }
+
+                    String songDateStr = Utils.readNonEmptyOrCancel(in, "Song Release Date (YYYY-MM-DD)");
+                    if (songDateStr == null) { System.out.println("Operation cancelled.\n"); return; }
+
+                    java.sql.Date songDate;
+                    try {
+                        songDate = java.sql.Date.valueOf(songDateStr);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Invalid date format. Operation cancelled.\n");
+                        return;
+                    }
+
+                    // Ensure the song exists
+                    if (!new SongMenu(conn, in).songExists(songTitle, songDate)) {
+                        System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): ");
+                        String input = in.nextLine().trim();
+                        System.out.println();
+                        if (input.equalsIgnoreCase("y")) {
+                            new SongMenu(conn, in).addSong(); // reuse your existing addSong method
+                        } else {
+                            System.out.println("Cannot link genre. Operation cancelled.\n");
+                            return;
+                        }
+                    }
+
+                    // After ensuring existence, avoid duplicate linking
+                    if (!new RelationshipMenu(conn, in).genreHasSong(name)) {
+                        new RelationshipMenu(conn, in).linkBelongsTo(songTitle, songDate, name);
+                    }
+                }
+            }
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql); //Show attempted SQL
             Utils.SqlErrorHandler(e); //Friendly SQL error hints

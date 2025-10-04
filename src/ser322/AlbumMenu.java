@@ -105,8 +105,10 @@ public class AlbumMenu {
                             return;
                         }
                     }
-                    // Insert into RecordedBy table
-                    new RelationshipMenu(conn, in).linkRecordedBy(artistName, artistDebut, title, releaseDate);
+                    // Insert into RecordedBy table if not already linked
+                    if (!new RelationshipMenu(conn, in).albumHasArtist(title, releaseDate)) {
+                        new RelationshipMenu(conn, in).linkRecordedBy(artistName, artistDebut, title, releaseDate);
+                    }
                 }
             }
 
@@ -150,7 +152,7 @@ public class AlbumMenu {
                         }
                     }
 
-                    // Insert into Has relationship table
+                    // Insert into Has relationship table if not already linked
                     if (!new RelationshipMenu(conn, in).albumHasSong(title, releaseDate)) {
                         int trackNumber;
                         System.out.println();

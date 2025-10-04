@@ -361,6 +361,21 @@ public class RelationshipMenu {
         //need to implement
     }
 
+    public void linkPerformedBy(String artistName, java.sql.Date artistDebut, String songTitle, java.sql.Date songDate) {
+        final String sql = "INSERT INTO PerformedBy (SongTitle, SongDate, ArtistName, ArtistDebut) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, songTitle);
+            ps.setDate(2, songDate);
+            ps.setString(3, artistName);
+            ps.setDate(4, artistDebut);
+            ps.executeUpdate();
+            System.out.println("Artist linked to song.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
     private void listPerformedBy() {
         //need to implement
     }
@@ -445,6 +460,20 @@ public class RelationshipMenu {
     private void addBelongsTo() {
         //need to implement
     }
+    public void linkBelongsTo(String songTitle, java.sql.Date songDate, String genreName) {
+        final String sql = "INSERT INTO BelongsTo (SongTitle, SongDate, GenreName) VALUES (?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, songTitle);
+            ps.setDate(2, songDate);
+            ps.setString(3, genreName);
+            ps.executeUpdate();
+            System.out.println("Song linked to genre.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
     private void listBelongsTo() {
         //need to implement
     }
@@ -574,6 +603,47 @@ public class RelationshipMenu {
         } catch (SQLException e) {
             Utils.SqlErrorHandler(e);
             return false; // assume false on error
+        }
+    }
+
+    public boolean artistHasAlbum(String stageName, java.sql.Date debutDate) {
+        final String sql = "SELECT 1 FROM RecordedBy WHERE ArtistName = ? AND ArtistDebut = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, stageName);
+            ps.setDate(2, debutDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if at least one linked artist exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
+    public boolean artistHasSong(String stageName, java.sql.Date artistDebut) {
+        final String sql = "SELECT 1 FROM PerformedBy WHERE ArtistName = ? AND ArtistDebut = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, stageName);
+            ps.setDate(2, artistDebut);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // returns true if the artist is linked to at least one song
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
+    public boolean genreHasSong(String genreName) {
+        final String sql = "SELECT 1 FROM BelongsTo WHERE GenreName = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, genreName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
         }
     }
 

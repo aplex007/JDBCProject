@@ -79,14 +79,14 @@ public class ProducerMenu {
                         String input = in.nextLine().trim();
                         System.out.println();
                         if (input.equalsIgnoreCase("y")) {
-                            new AlbumMenu(conn, in).addAlbum(); // addAlbum handles its own linking logic
+                            new AlbumMenu(conn, in).addAlbum(); // adds Album and gives option to link in that function
                         } else {
                             System.out.println("Cannot link producer. Operation cancelled.\n");
                             return;
                         }
                     }
 
-                    // Finally link producer to album if not already added
+                    // Finally link producer to album if not already linked
                     if (!new RelationshipMenu(conn, in).producerHasAlbum(albumTitle)) {
                         new RelationshipMenu(conn, in).linkProducedBy(name, albumTitle, albumDate);
                     }
