@@ -9,10 +9,7 @@
 
 package ser322;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.Scanner;
 
 public class RelationshipMenu {
@@ -110,6 +107,20 @@ public class RelationshipMenu {
         } catch (SQLException e) { //SQL error.
             System.err.println("SQL attempted: " + sql); //Show attempted SQL.
             Utils.SqlErrorHandler(e); //Friendly diagnostics
+        }
+    }
+
+    public void linkProducerToAlbum(String producerName, String albumTitle, Date releaseDate) {
+        final String sql = "INSERT INTO ProducedBy (ProducerName, AlbumTitle, AlbumDate) VALUES (?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, producerName);
+            ps.setString(2, albumTitle);
+            ps.setDate(3, releaseDate);
+            ps.executeUpdate();
+            System.out.println("Producer linked to album.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
         }
     }
 
@@ -248,6 +259,21 @@ public class RelationshipMenu {
         }
     }
 
+    public void linkArtistToAlbum(String artistName, java.sql.Date debutDate, String albumTitle, java.sql.Date albumDate) {
+        final String sql = "INSERT INTO RecordedBy (ArtistName, ArtistDebut, AlbumTitle, AlbumDate) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, artistName);
+            ps.setDate(2, debutDate);
+            ps.setString(3, albumTitle);
+            ps.setDate(4, albumDate);
+            ps.executeUpdate();
+            System.out.println("Artist linked to album.\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
     private void listRecordedBy() { //List all RecordedBy rows.
         final String sql = "SELECT AlbumTitle, AlbumDate, ArtistName, ArtistDebut FROM RecordedBy ORDER BY AlbumTitle, AlbumDate, ArtistName, ArtistDebut"; //Select.
         final int w1 = 30, w2 = 12, w3 = 24, w4 = 12; //Column widths.
@@ -368,6 +394,25 @@ public class RelationshipMenu {
     private void addHas() {
         //need to implement
     }
+
+    public void linkSongToAlbum(String songTitle, java.sql.Date songDate,
+                                String albumTitle, java.sql.Date albumDate,
+                                int trackNumber) {
+        final String sql = "INSERT INTO Has (AlbumTitle, AlbumDate, SongTitle, SongDate, TrackNumber) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, albumDate);
+            ps.setString(3, songTitle);
+            ps.setDate(4, songDate);
+            ps.setInt(5, trackNumber);
+            ps.executeUpdate();
+            System.out.println("Song linked to album with TrackNumber " + trackNumber + ".\n");
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + sql);
+            Utils.SqlErrorHandler(e);
+        }
+    }
+
     private void listHas() {
         //need to implement
     }
@@ -476,5 +521,48 @@ public class RelationshipMenu {
             System.out.println();
         } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); }
     }
+
+    public boolean albumHasProducer(String title, java.sql.Date releaseDate) {
+        final String sql = "SELECT 1 FROM ProducedBy WHERE AlbumTitle = ? AND AlbumDate = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, title);
+            ps.setDate(2, releaseDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if there is at least one linked producer
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false; // assume false on error
+        }
+    }
+
+    public boolean albumHasArtist(String albumTitle, java.sql.Date releaseDate) {
+        final String sql = "SELECT 1 FROM RecordedBy WHERE AlbumTitle = ? AND AlbumDate = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, releaseDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if at least one linked artist exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
+    public boolean albumHasSong(String albumTitle, java.sql.Date albumDate) {
+        final String sql = "SELECT 1 FROM Has WHERE AlbumTitle = ? AND AlbumDate = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, albumDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if at least one linked song exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
 }
 

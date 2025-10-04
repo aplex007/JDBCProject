@@ -37,7 +37,7 @@ public class ProducerMenu {
             }
         }
     }
-    private void addProducer() {
+    public void addProducer() {
         String name =  Utils.readNonEmptyOrCancel(in,"Producer Name");
         if (name == null) return;
 
@@ -195,6 +195,19 @@ public class ProducerMenu {
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql); //Show attempted SQL
             Utils.SqlErrorHandler(e); //User-friendly hints
+        }
+    }
+
+    public boolean producerExists(String producerName) {
+        final String sql = "SELECT 1 FROM Producer WHERE Name = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, producerName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // returns true if producer exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
         }
     }
 

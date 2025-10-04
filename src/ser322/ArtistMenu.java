@@ -40,7 +40,7 @@ public class ArtistMenu {
     // CRUD + Search
     // -------------------
 
-    private void addArtist() {
+    public void addArtist() {
         String stage = Utils.readNonEmptyOrCancel(in, "Artist StageName");
         if (stage == null) return;
 
@@ -271,6 +271,20 @@ public class ArtistMenu {
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql);
             Utils.SqlErrorHandler(e);
+        }
+    }
+
+    public boolean artistExists(String artistName, java.sql.Date debutDate) {
+        final String sql = "SELECT 1 FROM Artist WHERE StageName = ? AND DebutDate = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, artistName);
+            ps.setDate(2, debutDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); // true if artist exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
         }
     }
 }
