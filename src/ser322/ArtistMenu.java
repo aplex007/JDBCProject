@@ -45,10 +45,13 @@ public class ArtistMenu {
         java.sql.Date debut = Utils.readDateOrCancel(in, "Artist DebutDate");
         if (debut == null) return;
 
-        System.out.print("Artist RealName (optional; Enter = NULL; or 'q' to cancel): ");
-        String rn = in.nextLine();
-        if (Utils.isCancel(rn)) { System.out.println("(Operation cancelled)\n"); return; }
-        String realName = rn.trim().isEmpty() ? null : rn.trim();
+        System.out.print("Artist RealName (optional; Enter = NULL; or 'q' to cancel): "); //Prompt optional RealName
+        String rn = in.nextLine(); //Read raw input
+        // Only treat explicit quit words as cancel; blank means NULL now
+        if (rn.equalsIgnoreCase("q") || rn.equalsIgnoreCase("quit")
+                || rn.equalsIgnoreCase("cancel") || rn.equalsIgnoreCase("back")
+                || rn.equals("0")) { System.out.println("(Operation cancelled)\n"); return; }
+        String realName = (rn.trim().isEmpty() || rn.equalsIgnoreCase("NULL")) ? null : rn.trim(); //Enter/'NULL' -> NULL; else trimmed value
 
         Utils.printReview(new String[][]{
                 {"StageName", stage},
