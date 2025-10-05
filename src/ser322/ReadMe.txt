@@ -558,6 +558,9 @@
  Julie De La Rosa
 -------------------
 
+-- Deliverable 4 --
+
+    -Communicated Deliverable requirements with team
     -Set up and managed GitHub repository
 
     -Restructured the project into modular class files
@@ -591,6 +594,31 @@
         -Tested final integrated system
             -Verified functionality across all entity menus and prebuilt queries.
             -Ensured all CRUD, search, and relationship operations performed correctly post-refactor.
+
+-- Deliverable 3 --
+
+    -Communicated Deliverable requirements with team
+    -Collaborated with the team on LucidChart
+        -Filled in initial relational diagram tuples
+    -Reviewed and extensively tested the team's scripts and queries
+    -Fixed minor typos
+
+
+-- Deliverable 2 --
+
+    -Communicated Deliverable requirements with team
+    -Collaborated with the team on LucidChart
+        -Added entity attributes to ER Diagram
+
+-- Deliverable 1 --
+
+    -Communicated Deliverable requirements with team
+    -Suggested music streaming service as the groups chosen database and facilitated vote on the application name.
+    -Contributed to putting together the Project Proposal
+
+
+
+
 
 
 ------------------
