@@ -1,7 +1,248 @@
 /**
  * MusicStreamCLI is a simple CLI UI that utilizes SQL to access the Music Stream Database.
+ */
+
+
+//Steps for Creating the Database//
+
+1. Open MySQL Workbench (tested with version 8.0.43 CE, Build 532.4808, 64-bit, Community Edition)
+   - Launch MySQL Workbench and connect to your MySQL server.
+
+2. Create a new schema and associated tables
+   - Execute the following SQL to create the database schema and its tables:
+
+   CREATE SCHEMA `Music Stream`;
+
+   CREATE TABLE `Music Stream` . `Artist` (
+       StageName VARCHAR(100) NOT NULL,
+       DebutDate DATE NOT NULL,
+       RealName VARCHAR(100),
+       PRIMARY KEY (StageName, DebutDate)
+   );
+
+   CREATE TABLE `Music Stream`. `Producer` (
+       Name VARCHAR(100) NOT NULL,
+       PRIMARY KEY (Name)
+   );
+
+   CREATE TABLE `Music Stream`. `Album` (
+       Title VARCHAR(255) NOT NULL,
+       ReleaseDate DATE NOT NULL,
+       PRIMARY KEY (Title, ReleaseDate)
+   );
+
+   CREATE TABLE `Music Stream`. `Genre` (
+       Name VARCHAR(50) NOT NULL,
+       PRIMARY KEY (Name)
+   );
+
+   CREATE TABLE `Music Stream`. `Song` (
+       Title VARCHAR(255) NOT NULL,
+       ReleaseDate DATE NOT NULL,
+       Songwriter VARCHAR(100),
+       Duration TIME,
+       PRIMARY KEY (Title, ReleaseDate)
+   );
+
+
+   CREATE TABLE `Music Stream`. `ProducedBy` (
+       AlbumTitle VARCHAR(255) NOT NULL,
+       AlbumDate DATE  NOT NULL,
+       ProducerName VARCHAR(100) NOT NULL,
+       PRIMARY KEY (AlbumTitle, AlbumDate, ProducerName),
+       FOREIGN KEY (AlbumTitle, AlbumDate)
+           REFERENCES Album(Title, ReleaseDate)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE,
+       FOREIGN KEY (ProducerName)
+           REFERENCES Producer(Name)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE
+   );
+
+   CREATE TABLE `Music Stream`. `RecordedBy` (
+       AlbumTitle VARCHAR(255) NOT NULL,
+       AlbumDate DATE NOT NULL,
+       ArtistName VARCHAR(100) NOT NULL,
+       ArtistDebut DATE NOT NULL,
+       PRIMARY KEY (AlbumTitle, AlbumDate, ArtistName, ArtistDebut),
+       FOREIGN KEY (AlbumTitle, AlbumDate)
+           REFERENCES Album(Title, ReleaseDate)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE,
+       FOREIGN KEY (ArtistName, ArtistDebut)
+           REFERENCES Artist(StageName, DebutDate)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE
+   );
+
+   CREATE TABLE `Music Stream`.`PerformedBy` (
+       SongTitle VARCHAR(255) NOT NULL,
+       SongDate DATE NOT NULL,
+       ArtistName VARCHAR(100) NOT NULL,
+       ArtistDebut DATE NOT NULL,
+       PRIMARY KEY (SongTitle, SongDate, ArtistName, ArtistDebut),
+       FOREIGN KEY (SongTitle, SongDate)
+           REFERENCES Song(Title, ReleaseDate)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE,
+       FOREIGN KEY (ArtistName, ArtistDebut)
+           REFERENCES Artist(StageName, DebutDate)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE
+   );
+
+   CREATE TABLE `Music Stream`.`Has` (
+       AlbumTitle VARCHAR(255) NOT NULL,
+       AlbumDate DATE NOT NULL,
+       SongTitle VARCHAR(255) NOT NULL,
+       SongDate DATE NOT NULL,
+       TrackNumber INT NOT NULL,
+       PRIMARY KEY (AlbumTitle, AlbumDate, SongTitle, SongDate),
+       FOREIGN KEY (AlbumTitle, AlbumDate)
+           REFERENCES Album(Title, ReleaseDate)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE,
+       FOREIGN KEY (SongTitle, SongDate)
+           REFERENCES Song(Title, ReleaseDate)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE
+   );
+
+
+   CREATE TABLE `Music Stream`.`BelongsTo` (
+       SongTitle VARCHAR(255) NOT NULL,
+       SongDate DATE NOT NULL,
+       GenreName VARCHAR(50) NOT NULL,
+       PRIMARY KEY (SongTitle, SongDate, GenreName),
+       FOREIGN KEY (SongTitle, SongDate)
+           REFERENCES Song(Title, ReleaseDate)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE,
+       FOREIGN KEY (GenreName)
+           REFERENCES Genre(Name)
+           ON UPDATE CASCADE
+           ON DELETE CASCADE
+   );
+
+
+3. Insert data for all tables
+   - Execute the following SQL scripts to populate tables:
+
+
+   USE `Music Stream`;
+
+   -- Insert Artists
+   INSERT INTO `Artist` (`StageName`, `DebutDate`, `RealName`)
+   VALUES
+   ('Queen', '1970-07-27', 'Freddie Mercury'),
+   ('Adele', '2006-01-01', 'Adele Adkins'),
+   ('Led Zeppelin', '1968-09-01', 'Robert Plant');
+
+
+   -- Insert Producers
+   INSERT INTO `Producer` (`Name`)
+   VALUES
+   ('Roy Thomas Baker'),
+   ('Rick Rubin'),
+   ('Jimmy Page');
+
+   -- Insert Albums
+   INSERT INTO `Album` (`Title`, `ReleaseDate`)
+   VALUES
+   ('A Night at the Opera', '1975-11-21'),
+   ('21', '2011-01-24'),
+   ('Led Zeppelin IV', '1971-11-08');
+
+
+   -- Insert Genres
+   INSERT INTO `Genre` (`Name`)
+   VALUES
+   ('Rock'),
+   ('Pop'),
+   ('Blues');
+
+   -- Insert Songs
+   INSERT INTO `Song` (`Title`, `ReleaseDate`, `Songwriter`, `Duration`)
+   VALUES
+   ('Bohemian Rhapsody', '1975-10-31', 'Freddie Mercury', '00:05:55'),
+   ('Someone Like You', '2011-01-24', 'Adele Adkins', '00:04:47'),
+   ('Stairway to Heaven', '1971-11-08', 'Robert Plant', '00:08:02');
+
+   -- Insert relationships for ProducedBy
+   INSERT INTO `ProducedBy` (`AlbumTitle`, `AlbumDate`, `ProducerName`)
+   VALUES
+   ('A Night at the Opera', '1975-11-21', 'Roy Thomas Baker'),
+   ('21', '2011-01-24', 'Rick Rubin'),
+   ('Led Zeppelin IV', '1971-11-08', 'Jimmy Page');
+
+
+   -- Insert relationships for RecordedBy
+   INSERT INTO `RecordedBy` (`AlbumTitle`, `AlbumDate`, `ArtistName`, `ArtistDebut`)
+   VALUES
+   ('A Night at the Opera', '1975-11-21', 'Queen', '1970-07-27'),
+   ('21', '2011-01-24', 'Adele', '2006-01-01'),
+   ('Led Zeppelin IV', '1971-11-08', 'Led Zeppelin', '1968-09-01');
+
+   -- Insert relationships for PerformedBy
+   INSERT INTO `PerformedBy` (`SongTitle`, `SongDate`, `ArtistName`, `ArtistDebut`)
+   VALUES
+   ('Bohemian Rhapsody', '1975-10-31', 'Queen', '1970-07-27'),
+   ('Someone Like You', '2011-01-24', 'Adele', '2006-01-01'),
+   ('Stairway to Heaven', '1971-11-08', 'Led Zeppelin', '1968-09-01');
+
+
+   -- Insert relationships for Has
+   INSERT INTO `Has` (`AlbumTitle`, `AlbumDate`, `SongTitle`, `SongDate`, `TrackNumber`)
+   VALUES
+   ('A Night at the Opera', '1975-11-21', 'Bohemian Rhapsody', '1975-10-31', 11),
+   ('21', '2011-01-24', 'Someone Like You', '2011-01-24', 11),
+   ('Led Zeppelin IV', '1971-11-08', 'Stairway to Heaven', '1971-11-08', 4);
+
+
+   -- Insert relationships for BelongsTo
+   INSERT INTO `BelongsTo` (`SongTitle`, `SongDate`, `GenreName`)
+   VALUES
+   ('Bohemian Rhapsody', '1975-10-31', 'Rock'),
+   ('Someone Like You', '2011-01-24', 'Pop'),
+   ('Stairway to Heaven', '1971-11-08', 'Rock'),
+   ('Stairway to Heaven', '1971-11-08', 'Blues');
+
+
+
+// Runtime Environment Requirements //
+
+1. **Java Development Kit (JDK)**
+   - Tested with OpenJDK 25 (should work with JDK 21 or newer).
+   - Ensure JAVA_HOME is set and added to your PATH.
+
+2. **JDBC Driver**
+   - `mysql-connector-j-9.2.0.jar` is required.
+   - Ensure this JAR is included in your classpath when compiling/running.
+
+3. **MySQL Workbench**
+   - Tested with version 8.0.43 CE (Build 532.4808, 64-bit, Community Edition).
+
+4. **MySQL Server**
+   - Local MySQL server required (tested with MySQL 8.x).
+   - Connection URL: `jdbc:mysql://localhost:3306/Music%20Stream`
+   - Example credentials: `user=root`, `password=yourpassword`
+
+5. **Operating System**
+   - Tested on Windows 11 64-bit.
+
+6. **Additional Notes**
+   - Ensure the MySQL server is running locally before starting the application.
+   - All scripts, including CREATE TABLE and INSERT statements, should be executed in
+     the Music Stream schema before running the Java program.
+   - The JDBC driver must be available at runtime for successful database connection.
+
+
+
+// Steps for Executing (compile/run) Application //
+
+/**
  * Once connected using CMD, users can view, insert, update, and delete entries as well as run general preloaded queries.
- * This program assumes the schema and initial sample data already exists.
  * ------------------------------------------------------------
  *
  * Error handling:
@@ -57,9 +298,18 @@
  *
  */
 
- List of Individual Contributions by Team Member
 
+ // Project Presentation Video URL //
+
+
+
+ // List of Individual Contributions by Team Member and Deliverable //
+
+----------------
  Shazeb Mallick
+----------------
+
+-- Deliverable 4 --
 
 - Implemented new relationship management functionality within the RelationshipMenu class file:
   - BelongsTo-related functions: addBelongsTo(), linkBelongsTo(), listBelongsTo(), deleteBelongsTo()
@@ -94,13 +344,140 @@
 - Updated the QueryMenu class file:
   - Standardized header output formatting across multiple query functions: AlbumsByProducer(), SongsAndGenre(),
     AlbumTrackList(), and SongsByArtist()
+  - Enhanced the QueryMenu class file by adding looping functionality that allows users to view existing entries
+    in the Genre table before selecting a genre to edit.
+
+- Added looping logic to all add functions across entity menus to ensure users are repeatedly prompted for valid
+  input when choosing to link the current entity with related entities.
 
 - Tested all functions and menu options in each class file to ensure correct operation:
   - RelationshipMenu, QueryMenu, UtilityMenu, SongMenu, MusicStreamCLI, AlbumMenu, ArtistMenu, GenreMenu, and ProducerMenu
 
-- Documented individual contributions in ReadMe.txt file
+- Documented my individual contributions for the entire project in ReadMe.txt file
 
-Ben Kelleher
+- Documented Joseph Jernigan's individual contributions for the entire project in the ReadMe.txt file
+
+- Edited and formatted the README.txt file, specifically the “Individual Contributions” section, to improve aesthetic
+  readability; designed and implemented clear subsection dividers to distinguish contributions from each group member.
+
+- For the project presentation video, demonstrated the update and delete functionality in the Java application,
+  and highlighted each team member’s individual contributions based on their README.txt entries.
+
+- Implemented the detailed steps for creating the database in the README.txt file, including specifying the required
+  MySQL Workbench version, creating the schema and tables, and inserting initial data into the database.
+
+- Researched and specified the software and system requirements for running the project, including :
+  - Java JDK version (tested with OpenJDK 25)
+  - JDBC driver (mysql-connector-j-9.2.0.jar)
+  - MySQL Workbench version 8.0.43
+  - MySQL Server version
+  - Operating system (tested on Windows 11 64-bit)
+  - Additional notes to ensure the application runs smoothly.
+
+
+-- Deliverable 3 --
+
+- Generated the SQL script files from the group Google Doc document
+  - CREATE, INSERT, and SELECT scripts that defined, populated, and retrieved data from the database.
+
+- Updated the CREATE TABLE scripts by refining attribute names and data types,
+  and revising primary and foreign key definitions with accurate references for all entities and relationships.
+  - Entities: Artist, Producer, Album, Genre, Song
+  - Relationships: ProducedBy, RecordedBy, PerformedBy, Has, BelongsTo
+
+- Updated the INSERT scripts by revising and verifying the initial data for accuracy across all
+  entities and relationships. Ensured consistent and aesthetic formatting throughout the scripts to improve readability
+  and organization of the inserted data.
+
+- Reviewed and tested all SELECT scripts to ensure they executed correctly and produced the
+  expected output. Additionally, implemented several custom queries, including:
+  - Select all artists and their debut dates
+  - Select all albums and their release dates
+  - List all songs on a particular album (including track numbers)
+  - List all songs in a specific genre
+  - Count the number of songs each artist performed
+
+- Tested all SQL script files in MySQL Workbench to verify correct functionality and output:
+  - CREATE TABLE scripts: ensured all tables were created successfully with the proper structure and constraints.
+  - INSERT scripts: confirmed that all data was inserted accurately into the appropriate tables.
+  - SELECT scripts: validated that each query returned the expected results and accurate output.
+
+- Shared and managed the Google Docs collaboration link to allow all team members to access, edit, and contribute to
+  the SQL script documents in real time.
+
+- Updated the relational model by revising and completing attribute tables for several entities and relationships.
+  - Added and filled in attributes for the ProducedBy, RecordedBy, PerformedBy, Has, and BelongsTo relations.
+  - Identified and underlined the primary key attributes for each relation to ensure clarity and proper database
+    design representation.
+
+- Enhanced the relational model by adding foreign key references for the Producer, Album, Artist, Song,
+  and Genre entities, as well as for the ProducedBy, RecordedBy, and PerformedBy relations to visually
+  represent all key relationships within the database structure.
+
+- Improved the relational model formatting for readability by spacing tables and attributes neatly and
+  arranging arrows clearly, making it easier to identify which foreign key references point to their
+  corresponding parent table attributes.
+
+
+-- Deliverable 2 --
+
+- Created the ER model in Lucidchart and shared the collaboration file with group members, allowing everyone
+  to contribute and edit the diagram.
+
+- Updated the ER model by adding necessary relationships, and entitity and relationship attributes
+  - RecordedBy relationship diamond
+  - Songwriter attribute to the Song entity
+  - TrackNumber attribute to the Has relationship linking Song and Album
+
+- Updated the ER model by adding and adjusting participation constraints and orthogonality for
+  all entities and relationships. Specifically:
+   - PerformedBy (Song ↔ Artist)
+   - BelongsTo (Song ↔ Genre)
+   - Has (Song ↔ Album)
+   - RecordedBy (Artist ↔ Album)
+   - ProducedBy (Producer ↔ Album)
+
+- Adjusted the layout of the ER diagram to improve readability and aesthetics, ensuring that all entities,
+  attributes, and relationships were clearly visible and spaced out to minimize confusion.
+
+
+-- Deliverable 1 --
+
+- Created the Google Doc for project requirements, including the description, application domain, and project title,
+  and sent collaboration invites to team members to allow for joint editing and contribution.
+
+- Drafted the initial project framework, including :
+  - Initial requirements
+  - Application description
+  - Application domain
+  - Candidate project titles
+
+- Defined some of the attribute requirements for key entities: Song, Album, Genre, and Artist.
+
+- Defined the relationships between key entities, including:
+  - Song ↔ Artist
+  - Song ↔ Album
+  - Song ↔ Genre
+  - Artist ↔ Song
+  - Artist ↔ Album
+  - Album ↔ Song
+  - Genre ↔ Song
+
+- Updated entity attributes:
+  - Song: added the SongWriter attribute
+  - Producer: added the Name attribute
+
+- Updated relationship constraints:
+  - Adjusted orthogonality for the Song–Album relationship
+  - Updated participation for Song in Album to include the TrackNumber attribute
+
+- Removed unnecessary candidate key:
+  - Deleted the SongID attribute from the Song entity since the group decided to use Title and ReleaseDate
+    as the primary key instead of a numeric identifier
+
+--------------
+ Ben Kelleher
+--------------
 
 -Implemented initial MusicStreamCLI class and (Connection conn):
   -main() method takes in user args and establishes database connection.
@@ -177,7 +554,9 @@ Ben Kelleher
 
 -Refactored all delete methods to fix unwanted exit when user hit enter without data entry.
 
-Julie De La Rosa
+-------------------
+ Julie De La Rosa
+-------------------
 
     -Set up and managed GitHub repository
 
@@ -212,3 +591,28 @@ Julie De La Rosa
         -Tested final integrated system
             -Verified functionality across all entity menus and prebuilt queries.
             -Ensured all CRUD, search, and relationship operations performed correctly post-refactor.
+
+
+------------------
+ Joseph Jernigan
+------------------
+
+-- Deliverable 3 --
+
+- Created initial SQL scripts document:
+  - Prepared the Google Doc containing the CREATE TABLE, INSERT, and SELECT scripts for the project.
+  - Shared the document with all group members via email invites to enable collaboration and editing.
+
+- Implemented the initial CREATE TABLE scripts:
+  - Wrote the initial table creation scripts detailing NOT NULL restrictions and ON UPDATE/ON DELETE constraints.
+
+- Implemented the initial INSERT scripts:
+  - Wrote the initial data for all entities and relationships, preparing the import statements.
+
+- Implemented the initial SELECT scripts:
+  - Wrote the initial query ideas and implemented the SELECT statements for retrieving data.
+
+
+-- Deliverable 1 --
+
+- Proposed a design idea for the Song entity: suggested using a numeric SongID as the primary key.
