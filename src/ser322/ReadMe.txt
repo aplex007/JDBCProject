@@ -562,6 +562,8 @@
 
     -Communicated Deliverable requirements with team
     -Set up and managed GitHub repository
+    -Facilitated dividing up the video presentation
+    -Gathered and edited final video presentation
 
     -Restructured the project into modular class files
         -Separated the original monolithic MusicStreamCLI the team was originally working on
@@ -615,8 +617,6 @@
     -Communicated Deliverable requirements with team
     -Suggested music streaming service as the groups chosen database and facilitated vote on the application name.
     -Contributed to putting together the Project Proposal
-
-
 
 
 
