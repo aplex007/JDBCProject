@@ -512,6 +512,8 @@ Program Structure
  Ben Kelleher
 --------------
 
+-- Deliverable 4 --
+
 -Implemented initial MusicStreamCLI class and (Connection conn):
   -main() method takes in user args and establishes database connection.
   -CLI UI menu: loop()  Keep menu running until exit.
@@ -586,6 +588,21 @@ Program Structure
 -Tested CLI UI numerous times for menu selection, data insert, edit, delete, and list methods.
 
 -Refactored all delete methods to fix unwanted exit when user hit enter without data entry.
+
+-- Deliverable 3 --
+  -Helped compose and create Relational model diagram.
+  -Helped with SQL code for sections of the Create Table, Insert, and Select methods.
+  -Tested the Create, Insert, and Select methods and made adjustments as needed.
+  -Finalized and submitted the files for grading.
+
+-- Deliverable 2 --
+  -Helped compose and structure E-R Diagram.
+  -Finalized and submitted the file for grading.
+
+-- Deliverable 1 --
+  -Helped compose and type project proposal document.
+  -Suggested ideas around design and entities.
+  -Finalized and submitted the file for grading.
 
 -------------------
  Julie De La Rosa
