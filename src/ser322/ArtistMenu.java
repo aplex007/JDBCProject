@@ -76,46 +76,56 @@ public class ArtistMenu {
             // --- Link artist -> Album (RecordedBy) ---
             if (!new RelationshipMenu(conn, in).artistHasAlbum(stage, debut)) {
                 System.out.println("Artist does not have an album linked.");
-                System.out.print("Do you want to link this artist to an existing album? (y/n): ");
-                String linkAlbum = in.nextLine().trim();
-                System.out.println();
+                while (true) {
+                    System.out.print("Do you want to link this artist to an existing album? (y/n): ");
+                    String linkAlbum = in.nextLine().trim();
+                    System.out.println();
 
-                if (linkAlbum.equalsIgnoreCase("y")) {
-                    String albumTitle = Utils.readNonEmptyOrCancel(in, "Album Title to link");
-                    if (albumTitle == null) {
-                        System.out.println("Operation cancelled.\n");
-                        return;
-                    }
-
-                    String albumDateStr = Utils.readNonEmptyOrCancel(in, "Album Release Date (YYYY-MM-DD)");
-                    if (albumDateStr == null) {
-                        System.out.println("Operation cancelled.\n");
-                        return;
-                    }
-
-                    java.sql.Date albumDate = null;
-                    try {
-                        albumDate = java.sql.Date.valueOf(albumDateStr);
-                    } catch (IllegalArgumentException e) {
-                        System.out.println("Invalid date format. Operation cancelled.\n");
-                        return;
-                    }
-
-                    if (!new AlbumMenu(conn, in).albumExists(albumTitle, albumDate)) {
-                        System.out.print("Album '" + albumTitle + "' not found. Do you want to add this album first? (y/n): ");
-                        String input = in.nextLine().trim();
-                        System.out.println();
-                        if (input.equalsIgnoreCase("y")) {
-                            new AlbumMenu(conn, in).addAlbum(); // adds Album and gives option to link in that function
-                        } else {
-                            System.out.println("Cannot link artist. Operation cancelled.\n");
+                    if (linkAlbum.equalsIgnoreCase("y")) {
+                        String albumTitle = Utils.readNonEmptyOrCancel(in, "Album Title to link");
+                        if (albumTitle == null) {
+                            System.out.println("Operation cancelled.\n");
                             return;
                         }
-                    }
 
-                    // Finally link artist to album if not already linked
-                    if (!new RelationshipMenu(conn, in).artistHasAlbum(stage, debut)) {
-                        new RelationshipMenu(conn, in).linkRecordedBy(stage, debut, albumTitle, albumDate);
+                        String albumDateStr = Utils.readNonEmptyOrCancel(in, "Album Release Date (YYYY-MM-DD)");
+                        if (albumDateStr == null) {
+                            System.out.println("Operation cancelled.\n");
+                            return;
+                        }
+
+                        java.sql.Date albumDate = null;
+                        try {
+                            albumDate = java.sql.Date.valueOf(albumDateStr);
+                        } catch (IllegalArgumentException e) {
+                            System.out.println("Invalid date format. Operation cancelled.\n");
+                            return;
+                        }
+
+                        if (!new AlbumMenu(conn, in).albumExists(albumTitle, albumDate)) {
+                            System.out.print("Album '" + albumTitle + "' not found. Do you want to add this album first? (y/n): ");
+                            String input = in.nextLine().trim();
+                            System.out.println();
+                            if (input.equalsIgnoreCase("y")) {
+                                new AlbumMenu(conn, in).addAlbum(); // adds Album and gives option to link in that function
+                            } else {
+                                System.out.println("Cannot link artist. Operation cancelled.\n");
+                                return;
+                            }
+                        }
+
+                        // Finally link artist to album if not already linked
+                        if (!new RelationshipMenu(conn, in).artistHasAlbum(stage, debut)) {
+                            new RelationshipMenu(conn, in).linkRecordedBy(stage, debut, albumTitle, albumDate);
+                        }
+                        break;
+                    } else if (linkAlbum.equalsIgnoreCase("n")) {
+                        System.out.println("Chose not to link.");
+                        System.out.println();
+                        break;
+                    } else {
+                        System.out.println("Invalid choice. Please try again.");
+                        System.out.println();
                     }
                 }
             }
@@ -123,45 +133,51 @@ public class ArtistMenu {
             // --- Link artist -> Song (PerformedBy) ---
             if (!new RelationshipMenu(conn, in).artistHasSong(stage, debut)) { //If not linked yet
                 System.out.println("Artist does not have a song linked."); //Info.
-                System.out.print("Do you want to link this artist to an existing song? (y/n): "); //Offer link.
-                String linkSong = in.nextLine().trim(); //Read.
-                System.out.println(); //Space.
 
-                if (linkSong.equalsIgnoreCase("y")) { //Proceed to link
-                    String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link"); //Title.
-                    if (songTitle == null) return; //Cancel.
-                    songTitle = songTitle.trim(); //Normalize.
+                while (true) {
+                    System.out.print("Do you want to link this artist to an existing song? (y/n): "); //Offer link.
+                    String linkSong = in.nextLine().trim(); //Read.
+                    System.out.println(); //Space.
 
-                    java.sql.Date songDate = Utils.readDateOrCancel(in, "Song Release Date (YYYY-MM-DD)"); //Date.
-                    if (songDate == null) return; //Cancel.
+                    if (linkSong.equalsIgnoreCase("y")) { //Proceed to link
+                        String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link"); //Title.
+                        if (songTitle == null) return; //Cancel.
+                        songTitle = songTitle.trim(); //Normalize.
 
-                    // Ensure the song exists (exact same key)
-                    if (!new SongMenu(conn, in).songExists(songTitle, songDate)) { //Not found -> offer to add
-                        System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): "); //Prompt add.
-                        String input = in.nextLine().trim(); //Read.
-                        System.out.println(); //Space.
-                        if (input.equalsIgnoreCase("y")) {
-                            new SongMenu(conn, in).addSong(); //Run song wizard (may also link inside).
-                        } else {
-                            System.out.println("Cannot link artist. Operation cancelled.\n"); //Feedback.
-                            return; //Abort linking.
+                        java.sql.Date songDate = Utils.readDateOrCancel(in, "Song Release Date (YYYY-MM-DD)"); //Date.
+                        if (songDate == null) return; //Cancel.
+
+                        // Ensure the song exists (exact same key)
+                        if (!new SongMenu(conn, in).songExists(songTitle, songDate)) { //Not found -> offer to add
+                            System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): "); //Prompt add.
+                            String input = in.nextLine().trim(); //Read.
+                            System.out.println(); //Space.
+                            if (input.equalsIgnoreCase("y")) {
+                                new SongMenu(conn, in).addSong(); //Run song wizard (may also link inside).
+                            } else {
+                                System.out.println("Cannot link artist. Operation cancelled.\n"); //Feedback.
+                                return; //Abort linking.
+                            }
                         }
-                    }
 
-                    // Re-check with the same key after wizard (user might have used a different date/title)
-                    if (!new SongMenu(conn, in).songExists(songTitle, songDate)) { //Still missing
-                        System.out.println("Song still not found with Title='" + songTitle
-                                + "' and Date=" + songDate + ". It may have been created with a different date.\n"
-                                + "Link later via Relationships -> PerformedBy.\n"); //Guidance.
-                    } else if (!new RelationshipMenu(conn, in).artistHasSong(stage, debut)) { //Only link if still not linked
-                        new RelationshipMenu(conn, in).linkPerformedBy(stage, debut, songTitle, songDate); //Create link.
+                        // Re-check with the same key after wizard (user might have used a different date/title)
+                        if (!new SongMenu(conn, in).songExists(songTitle, songDate)) { //Still missing
+                            System.out.println("Song still not found with Title='" + songTitle
+                                    + "' and Date=" + songDate + ". It may have been created with a different date.\n"
+                                    + "Link later via Relationships -> PerformedBy.\n"); //Guidance.
+                        } else if (!new RelationshipMenu(conn, in).artistHasSong(stage, debut)) { //Only link if still not linked
+                            new RelationshipMenu(conn, in).linkPerformedBy(stage, debut, songTitle, songDate); //Create link.
+                        }
+                        break;
+
+                    } else if (linkSong.equalsIgnoreCase("n")) {
+                        System.out.println("Chose not to link."); //Feedback.
+                        System.out.println();//Space.
+                        break;
+                    } else {
+                        System.out.println("Invalid entry. Please try again"); //Retry message.
+                        System.out.println(); //Space.
                     }
-                } else if (linkSong.equalsIgnoreCase("n")) {
-                    System.out.println("Chose not to link."); //Feedback.
-                    System.out.println(); //Space.
-                } else {
-                    System.out.println("Invalid entry. Please try again"); //Retry message.
-                    System.out.println(); //Space.
                 }
             }
         } catch (SQLException e) {
