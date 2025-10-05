@@ -177,3 +177,38 @@ Ben Kelleher
 
 -Refactored all delete methods to fix unwanted exit when user hit enter without data entry.
 
+Julie De La Rosa
+
+    -Set up and managed GitHub repository
+
+    -Restructured the project into modular class files
+        -Separated the original monolithic MusicStreamCLI the team was originally working on
+         and organized into class files: MusicStreamCLI, ArtistMenu, AlbumMenu, SongMenu, ProducerMenu,
+         GenreMenu, RelationshipMenu, QueryMenu, UtilityMenu and Utils
+        -Updated constructors, imports, and menu calls to ensure compatibility across all classes
+        -Verified that each menu compiled and functioned independently while maintaining shared utility access
+
+    -Implemented full functionality for the GenreMenu class file
+        -Created and tested CRUD and search operations
+        -Implemented the following methods:
+           -addGenre(): INSERT Genre row. User prompts for name entry and option to cancel during input.
+           -editGenre(): UPDATE Genre row by PK. Includes validation, null handling, and cancel option.
+           -listGenres(): SELECT all genres to list and print for user with formatted output.
+           -searchGenres(): Genre search using LIKE operator with list affordance and clear results display.
+           -deleteGenre(): DELETE Genre by PK. Includes list preview, confirmation prompt, and SQL validation.
+
+    -Finalized and refined the QueryMenu class
+        -Integrated prebuilt queries including:
+            -listAllAlbums()
+            -songsByArtist()
+            -albumTrackList()
+            -songsInGenre()
+            -songCountPerArtist()
+            -albumsByProducer()
+
+        -General refactoring and quality improvements
+            -Reviewed and corrected method references across menus (Utils helpers, constructors, SqlErrorHandler calls).
+
+        -Tested final integrated system
+            -Verified functionality across all entity menus and prebuilt queries.
+            -Ensured all CRUD, search, and relationship operations performed correctly post-refactor.
