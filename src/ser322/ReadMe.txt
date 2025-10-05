@@ -298,6 +298,24 @@
  *
  */
 
+Program Structure
+-----------------
+- UI Layer:
+  Command-line interface (MusicStreamCLI) that provides menus and submenus for user interaction.
+  Each menu (ArtistMenu, AlbumMenu, SongMenu, etc.) manages entity-specific CRUD operations.
+
+- Middle Layer:
+  Utility classes (Utils, RelationshipMenu, QueryMenu, UtilityMenu) handle shared logic such as
+  input validation, confirmation prompts, formatted display, and reusable SQL relationship linking.
+
+- Database Layer:
+  MySQL relational schema `Music Stream` with 9 normalized tables: Artist, Album, Song, Producer,
+  Genre, and relationship tables (ProducedBy, RecordedBy, PerformedBy, Has, BelongsTo).
+
+- JDBC Connectivity:
+  Managed through a single persistent `Connection` instance created in `MusicStreamCLI.main()`,
+  passed to each menu class for prepared statements and transactions.
+
 
  // Project Presentation Video URL //
 
@@ -564,6 +582,7 @@
     -Set up and managed GitHub repository
     -Facilitated dividing up the video presentation
     -Gathered and edited final video presentation
+    -Contributed to ReadMe.txt
 
     -Restructured the project into modular class files
         -Separated the original monolithic MusicStreamCLI the team was originally working on
@@ -644,3 +663,10 @@
 -- Deliverable 1 --
 
 - Proposed a design idea for the Song entity: suggested using a numeric SongID as the primary key.
+
+
+
+
+Developed by:
+Group 4 – SER 322, Fall 2025
+Arizona State University
