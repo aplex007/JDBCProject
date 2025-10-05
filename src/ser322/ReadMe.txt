@@ -317,6 +317,21 @@ Program Structure
   passed to each menu class for prepared statements and transactions.
 
 
+  src/
+   └── ser322/
+       ├── MusicStreamCLI.java        Main program entry point
+       ├── ArtistMenu.java            Manages Artist entity (CRUD)
+       ├── AlbumMenu.java             Manages Album entity (CRUD)
+       ├── SongMenu.java              Manages Song entity (CRUD)
+       ├── ProducerMenu.java          Manages Producer entity (CRUD)
+       ├── GenreMenu.java             Manages Genre entity (CRUD)
+       ├── RelationshipMenu.java      Manages linking tables (ProducedBy, RecordedBy, etc.)
+       ├── QueryMenu.java             Prebuilt queries
+       ├── UtilityMenu.java           Schema utilities
+       └── Utils.java                 Shared helper methods
+
+
+
  // Project Presentation Video URL //
 
 
