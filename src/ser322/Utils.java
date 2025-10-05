@@ -106,6 +106,4 @@ public class Utils {
                 || s.equalsIgnoreCase("cancel") || s.equalsIgnoreCase("back")
                 || s.equals("0");
     }
-
-
 }
