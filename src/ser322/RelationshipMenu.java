@@ -408,15 +408,34 @@ public class RelationshipMenu {
         } catch (SQLException e) { System.err.println("SQL attempted: " + sql); Utils.SqlErrorHandler(e); } //User Friendly SQL error hints.
     }
 
-    public void linkPerformedBy(String artistName, java.sql.Date artistDebut, String songTitle, java.sql.Date songDate) {
+    public void linkPerformedBy(String artistName, java.sql.Date artistDebut,
+                                String songTitle, java.sql.Date songDate) {
+        final String exists = "SELECT 1 FROM PerformedBy WHERE SongTitle=? AND SongDate=? AND ArtistName=? AND ArtistDebut=?";
+        try (PreparedStatement ps = conn.prepareStatement(exists)) {
+            ps.setString(1, songTitle);
+            ps.setDate(2, songDate);
+            ps.setString(3, artistName);
+            ps.setDate(4, artistDebut);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    System.out.println("Link already exists (no changes).\n");
+                    return;
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("SQL attempted: " + exists);
+            Utils.SqlErrorHandler(e);
+            return;
+        }
+
         final String sql = "INSERT INTO PerformedBy (SongTitle, SongDate, ArtistName, ArtistDebut) VALUES (?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, songTitle);
             ps.setDate(2, songDate);
             ps.setString(3, artistName);
             ps.setDate(4, artistDebut);
-            ps.executeUpdate();
-            System.out.println("Artist linked to song.\n");
+            int rows = ps.executeUpdate();
+            System.out.println(rows == 1 ? "Artist linked to song.\n" : "No link created.\n");
         } catch (SQLException e) {
             System.err.println("SQL attempted: " + sql);
             Utils.SqlErrorHandler(e);

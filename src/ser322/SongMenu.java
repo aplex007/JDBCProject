@@ -48,27 +48,16 @@ public class SongMenu {
 
         System.out.print("Songwriter (optional; Enter = NULL; or 'q' to cancel): "); //Optional songwriter
         String swInput = in.nextLine(); //Raw input
-        if (Utils.isQuitWord(swInput)) {
-            System.out.println("(Operation cancelled)\n");
-            return;
-        } //Allow cancel only on explicit quit words
+        if (Utils.isQuitWord(swInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel only on explicit quit words
         String songWriter = swInput.trim().isEmpty() || swInput.equalsIgnoreCase("null") ? null : swInput.trim(); //Normalize
 
         System.out.print("Duration (optional; format HH:MM:SS; Enter = NULL; or 'q' to cancel): "); //Optional duration
         String durInput = in.nextLine(); //Raw input
-        if (Utils.isQuitWord(durInput)) {
-            System.out.println("(Operation cancelled)\n");
-            return;
-        } //Allow cancel only on explicit quit words
+        if (Utils.isQuitWord(durInput)) { System.out.println("(Operation cancelled)\n"); return; } //Allow cancel only on explicit quit words
         java.sql.Time duration = null; //Nullable
         if (!durInput.trim().isEmpty() && !durInput.equalsIgnoreCase("null")) { //Only parse if non-empty and not "null"
-            try {
-                duration = java.sql.Time.valueOf(durInput.trim());
-            } //Parse to HH:MM:SS
-            catch (IllegalArgumentException e) {
-                System.out.println("Invalid time format. Use HH:MM:SS.\n");
-                return;
-            } //Bad time -> abort
+            try { duration = java.sql.Time.valueOf(durInput.trim()); } //Parse to HH:MM:SS
+            catch (IllegalArgumentException e) { System.out.println("Invalid time format. Use HH:MM:SS.\n"); return; } //Bad time -> abort
         }
 
         Utils.printReview(new String[][]{ //Display summary for user before committing.
@@ -83,10 +72,8 @@ public class SongMenu {
         try (PreparedStatement ps = conn.prepareStatement(insertSong)) { //Prepared statement
             ps.setString(1, title); //Bind Title
             ps.setDate(2, release); //Bind ReleaseDate
-            if (songWriter == null) ps.setNull(3, Types.VARCHAR);
-            else ps.setString(3, songWriter); //Bind Songwriter/NULL
-            if (duration == null) ps.setNull(4, Types.TIME);
-            else ps.setTime(4, duration);     //Bind Duration/NULL
+            if (songWriter == null) ps.setNull(3, Types.VARCHAR); else ps.setString(3, songWriter); //Bind Songwriter/NULL
+            if (duration == null)  ps.setNull(4, Types.TIME);     else ps.setTime(4, duration);     //Bind Duration/NULL
             int rows = ps.executeUpdate(); //Execute insert
             System.out.println(rows == 1 ? "Song inserted.\n" : "No rows inserted.\n"); //Feedback
         } catch (SQLException e) {
@@ -96,30 +83,17 @@ public class SongMenu {
         }
 
         // --- Link to Artist (PerformedBy) ---
-
-        //Loop until valid entry
-        while (true) {
+        while (true) { //Loop until valid entry
             System.out.print("Link this song to an Artist now? [y/N]: "); //Offer link step
             String linkArtistAns = in.nextLine().trim(); //Read answer
             if (linkArtistAns.equalsIgnoreCase("y") || linkArtistAns.equalsIgnoreCase("yes")) { //If yes…
                 String aStage = null; //StageName holder
-                // StageName prompt with list affordance
-                while (true) { //Loop to allow 'list' or re-entry
-                    System.out.print("Artist StageName (type 'list' to list artists; or 'q' to skip): "); //Plain prompt (no helper -> no duplicate text)
+                while (true) { //StageName prompt with list affordance
+                    System.out.print("Artist StageName (type 'list' to list artists; or 'q' to skip): "); //Plain prompt
                     String s = in.nextLine().trim(); //Raw input
-                    if (s.equalsIgnoreCase("q")) {
-                        aStage = null;
-                        break;
-                    } //Skip link
-                    if (s.equalsIgnoreCase("list")) {
-                        new ArtistMenu(conn, in).listArtists();
-                        ;
-                        continue;
-                    } //Show list then re-prompt
-                    if (!s.isBlank()) {
-                        aStage = s;
-                        break;
-                    } //Got a value
+                    if (s.equalsIgnoreCase("q")) { aStage = null; break; } //Skip link
+                    if (s.equalsIgnoreCase("list")) { new ArtistMenu(conn, in).listArtists(); continue; } //Show list then re-prompt
+                    if (!s.isBlank()) { aStage = s; break; } //Got a value
                     System.out.println("Value is required. Try again."); //Empty -> re-prompt
                 }
 
@@ -128,37 +102,43 @@ public class SongMenu {
                     while (true) { //Loop for date with re-prompt
                         System.out.print("Artist DebutDate YYYY-MM-DD (or 'q' to skip): "); //Plain prompt
                         String s = in.nextLine().trim(); //Raw input
-                        if (s.equalsIgnoreCase("q")) {
-                            aDebut = null;
-                            break;
-                        } //Skip link
-                        try {
-                            aDebut = java.sql.Date.valueOf(s);
-                            break;
-                        } //Strict parse
-                        catch (IllegalArgumentException iae) {
-                            System.out.println("Invalid date. Use YYYY-MM-DD.");
-                        } //Bad date
+                        if (s.equalsIgnoreCase("q")) { aDebut = null; break; } //Skip link
+                        try { aDebut = java.sql.Date.valueOf(s); break; } //Strict parse
+                        catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad date
                     }
 
                     if (aDebut != null) { //Only try link if we have both parts
-                        // Pre-check existence of the artist (FK)
                         final String chkArtist = "SELECT 1 FROM Artist WHERE StageName=? AND DebutDate=?"; //Existence check
                         boolean artistExists = false; //Flag
                         try (PreparedStatement check = conn.prepareStatement(chkArtist)) { //Prepared check
                             check.setString(1, aStage); //Bind StageName
                             check.setDate(2, aDebut);   //Bind DebutDate
-                            try (ResultSet rs = check.executeQuery()) {
-                                artistExists = rs.next();
-                            } //Exists if any row
+                            try (ResultSet rs = check.executeQuery()) { artistExists = rs.next(); } //Exists if any row
                         } catch (SQLException e) {
                             System.err.println("SQL attempted: " + chkArtist); //Show attempted SQL
                             Utils.SqlErrorHandler(e); //Hints
                         }
 
-                        if (!artistExists) { //No artist found -> instruct user clearly
-                            System.out.println("Artist not found. Add it first (Artists -> Add artist), then link later via Songs.\n"); //Clear guidance with arrows
-                        } else {
+                        if (!artistExists) { //No artist -> offer to add inline
+                            System.out.print("Artist not found. Add it now? [y/N]: "); //Inline add prompt
+                            String addNow = in.nextLine().trim(); //Read answer
+                            if (addNow.equalsIgnoreCase("y") || addNow.equalsIgnoreCase("yes")) {
+                                new ArtistMenu(conn, in).addArtist(false); //Let user add artist (RealName optional) WITHOUT linking wizard
+                                // Re-check existence after add
+                                try (PreparedStatement check = conn.prepareStatement(chkArtist)) {
+                                    check.setString(1, aStage);
+                                    check.setDate(2, aDebut);
+                                    try (ResultSet rs = check.executeQuery()) { artistExists = rs.next(); }
+                                } catch (SQLException e) {
+                                    System.err.println("SQL attempted: " + chkArtist);
+                                    Utils.SqlErrorHandler(e);
+                                }
+                            } else {
+                                System.out.println("Add it first (Artists -> Add artist), then link later via Songs.\n"); //Guidance
+                            }
+                        }
+
+                        if (artistExists) { //Create link now that artist exists
                             final String insPB = "INSERT INTO PerformedBy (SongTitle, SongDate, ArtistName, ArtistDebut) VALUES (?, ?, ?, ?)"; //Link SQL
                             try (PreparedStatement ps = conn.prepareStatement(insPB)) { //Prepared statement
                                 ps.setString(1, title);  //Bind SongTitle
@@ -176,19 +156,15 @@ public class SongMenu {
                 }
                 break;
             } else if (linkArtistAns.equalsIgnoreCase("n")) {
-                System.out.println("Chose not to link.");
-                System.out.println();
+                System.out.println("Chose not to link.\n"); //Skip
                 break;
             } else {
-                System.out.println("Invalid entry. Please try again");
-                System.out.println();
+                System.out.println("Invalid entry. Please try again\n"); //Retry
             }
         }
 
         // --- Add to Album (Has) ---
-
-        //Loop until valid entry
-        while (true) {
+        while (true) { //Loop until valid entry
             System.out.print("Add this song to an Album (track) now? [y/N]: "); //Offer track link
             String linkAlbumAns = in.nextLine().trim(); //Read answer
             if (linkAlbumAns.equalsIgnoreCase("y") || linkAlbumAns.equalsIgnoreCase("yes")) { //If yes…
@@ -196,18 +172,9 @@ public class SongMenu {
                 while (true) { //Loop to allow 'list'
                     System.out.print("Album Title (type 'list' to list albums; or 'q' to skip): "); //Plain prompt
                     String s = in.nextLine().trim(); //Raw input
-                    if (s.equalsIgnoreCase("q")) {
-                        alTitle = null;
-                        break;
-                    } //Skip
-                    if (s.equalsIgnoreCase("list")) {
-                        new AlbumMenu(conn, in).listAlbums();
-                        continue;
-                    } //List then re-prompt
-                    if (!s.isBlank()) {
-                        alTitle = s;
-                        break;
-                    } //Value ok
+                    if (s.equalsIgnoreCase("q")) { alTitle = null; break; } //Skip
+                    if (s.equalsIgnoreCase("list")) { new AlbumMenu(conn, in).listAlbums(); continue; } //List then re-prompt
+                    if (!s.isBlank()) { alTitle = s; break; } //Value ok
                     System.out.println("Value is required. Try again."); //Empty
                 }
 
@@ -216,57 +183,54 @@ public class SongMenu {
                     while (true) { //Date loop
                         System.out.print("Album ReleaseDate YYYY-MM-DD (or 'q' to skip): "); //Plain prompt
                         String s = in.nextLine().trim(); //Raw input
-                        if (s.equalsIgnoreCase("q")) {
-                            alRelease = null;
-                            break;
-                        } //Skip
-                        try {
-                            alRelease = java.sql.Date.valueOf(s);
-                            break;
-                        } //Parse
-                        catch (IllegalArgumentException iae) {
-                            System.out.println("Invalid date. Use YYYY-MM-DD.");
-                        } //Bad date
+                        if (s.equalsIgnoreCase("q")) { alRelease = null; break; } //Skip
+                        try { alRelease = java.sql.Date.valueOf(s); break; } //Parse
+                        catch (IllegalArgumentException iae) { System.out.println("Invalid date. Use YYYY-MM-DD."); } //Bad date
                     }
 
                     Integer track = null; //Track number
                     while (alRelease != null) { //Only ask for track if album date present
                         String s = Utils.readLineOrCancel(in, "TrackNumber (positive integer; or 'q' to skip): "); //Use helper to allow cancel/skip
-                        if (s == null) {
-                            track = null;
-                            break;
-                        } //Skip
+                        if (s == null) { track = null; break; } //Skip
                         try {
                             int t = Integer.parseInt(s.trim()); //Parse int
-                            if (t <= 0) {
-                                System.out.println("TrackNumber must be positive.");
-                                continue;
-                            } //Validate positive
-                            track = t;
-                            break; //OK
-                        } catch (NumberFormatException nfe) {
-                            System.out.println("Invalid integer. Try again.");
-                        } //Bad int
+                            if (t <= 0) { System.out.println("TrackNumber must be positive."); continue; } //Validate positive
+                            track = t; break; //OK
+                        } catch (NumberFormatException nfe) { System.out.println("Invalid integer. Try again."); } //Bad int
                     }
 
                     if (alRelease != null && track != null) { //Have all album link parts
-                        // Pre-check album exists (FK)
                         final String chkAlbum = "SELECT 1 FROM Album WHERE Title=? AND ReleaseDate=?"; //Existence check
                         boolean albumExists = false; //Flag
                         try (PreparedStatement check = conn.prepareStatement(chkAlbum)) { //Prepared check
                             check.setString(1, alTitle);  //Bind Title
                             check.setDate(2, alRelease);  //Bind ReleaseDate
-                            try (ResultSet rs = check.executeQuery()) {
-                                albumExists = rs.next();
-                            } //Exists?
+                            try (ResultSet rs = check.executeQuery()) { albumExists = rs.next(); } //Exists?
                         } catch (SQLException e) {
                             System.err.println("SQL attempted: " + chkAlbum); //Show attempted SQL
                             Utils.SqlErrorHandler(e); //Hints
                         }
 
-                        if (!albumExists) { //No album -> instruct user
-                            System.out.println("Album not found. Add it first (Albums -> Add album), then link later via Songs.\n"); //Clear guidance with arrows
-                        } else {
+                        if (!albumExists) { //No album -> offer to add inline
+                            System.out.print("Album not found. Add it now? [y/N]: "); //Inline add prompt
+                            String addNow = in.nextLine().trim();
+                            if (addNow.equalsIgnoreCase("y") || addNow.equalsIgnoreCase("yes")) {
+                                new AlbumMenu(conn, in).addAlbum(); //Add album
+                                // Re-check existence after add
+                                try (PreparedStatement check = conn.prepareStatement(chkAlbum)) {
+                                    check.setString(1, alTitle);
+                                    check.setDate(2, alRelease);
+                                    try (ResultSet rs = check.executeQuery()) { albumExists = rs.next(); }
+                                } catch (SQLException e) {
+                                    System.err.println("SQL attempted: " + chkAlbum);
+                                    Utils.SqlErrorHandler(e);
+                                }
+                            } else {
+                                System.out.println("Add it first (Albums -> Add album), then link later via Songs.\n"); //Guidance
+                            }
+                        }
+
+                        if (albumExists) { //Create link now that album exists
                             final String insHas = "INSERT INTO Has (AlbumTitle, AlbumDate, SongTitle, SongDate, TrackNumber) VALUES (?, ?, ?, ?, ?)"; //Link SQL
                             try (PreparedStatement ps = conn.prepareStatement(insHas)) { //Prepared statement
                                 ps.setString(1, alTitle);   //Bind AlbumTitle
@@ -285,41 +249,50 @@ public class SongMenu {
                 }
                 break;
             } else if (linkAlbumAns.equalsIgnoreCase("n")) {
-                System.out.println("Chose not to link.");
-                System.out.println();
+                System.out.println("Chose not to link.\n"); //Skip
                 break;
-            } else{
-                System.out.println("Invalid entry. Please try again.");
-                System.out.println();
+            } else {
+                System.out.println("Invalid entry. Please try again\n"); //Retry
             }
         }
 
         // --- Tag with Genre (BelongsTo) ---
-
-        //Loop until valid entry
-        while (true) {
+        while (true) { //Loop until valid entry
             System.out.print("Tag this song with a Genre now? [y/N]: "); //Offer tag step
             String tagAns = in.nextLine().trim(); //Read answer
             if (tagAns.equalsIgnoreCase("y") || tagAns.equalsIgnoreCase("yes")) { //If yes…
-                System.out.print("Genre Name (or 'q' to skip): "); //Plain prompt (no list yet, to avoid dependency)
+                System.out.print("Genre Name (or 'q' to skip): "); //Plain prompt (no list dependency)
                 String g = in.nextLine().trim(); //Raw input
                 if (!g.equalsIgnoreCase("q") && !g.isBlank()) { //Proceed if not skipped
-                    // Pre-check genre exists (FK)
                     final String chkGenre = "SELECT 1 FROM Genre WHERE Name=?"; //Existence check
                     boolean genreExists = false; //Flag
                     try (PreparedStatement check = conn.prepareStatement(chkGenre)) { //Prepared check
                         check.setString(1, g); //Bind Name
-                        try (ResultSet rs = check.executeQuery()) {
-                            genreExists = rs.next();
-                        } //Exists?
+                        try (ResultSet rs = check.executeQuery()) { genreExists = rs.next(); } //Exists?
                     } catch (SQLException e) {
                         System.err.println("SQL attempted: " + chkGenre); //Show attempted SQL
                         Utils.SqlErrorHandler(e); //Hints
                     }
 
-                    if (!genreExists) { //No genre -> instruct user
-                        System.out.println("Genre not found. Add it first (Genres -> Add genre), then tag later via Songs.\n"); //Clear guidance with arrows
-                    } else {
+                    if (!genreExists) { //No genre -> offer to add inline
+                        System.out.print("Genre not found. Add it now? [y/N]: "); //Inline add prompt
+                        String addNow = in.nextLine().trim();
+                        if (addNow.equalsIgnoreCase("y") || addNow.equalsIgnoreCase("yes")) {
+                            new GenreMenu(conn, in).addGenre(); //Add genre
+                            // Re-check existence after add
+                            try (PreparedStatement check = conn.prepareStatement(chkGenre)) {
+                                check.setString(1, g);
+                                try (ResultSet rs = check.executeQuery()) { genreExists = rs.next(); }
+                            } catch (SQLException e) {
+                                System.err.println("SQL attempted: " + chkGenre);
+                                Utils.SqlErrorHandler(e);
+                            }
+                        } else {
+                            System.out.println("Add it first (Genres -> Add genre), then tag later via Songs.\n"); //Guidance
+                        }
+                    }
+
+                    if (genreExists) { //Create link now that genre exists
                         final String insBelongs = "INSERT INTO BelongsTo (SongTitle, SongDate, GenreName) VALUES (?, ?, ?)"; //Tag SQL
                         try (PreparedStatement ps = conn.prepareStatement(insBelongs)) { //Prepared statement
                             ps.setString(1, title);   //Bind SongTitle
@@ -335,12 +308,10 @@ public class SongMenu {
                 }
                 break;
             } else if (tagAns.equalsIgnoreCase("n")) {
-                System.out.println("Chose not to link.");
-                System.out.println();
+                System.out.println("Chose not to link.\n"); //Skip
                 break;
             } else {
-                System.out.println("Invalid entry. Please try again.");
-                System.out.println();
+                System.out.println("Invalid entry. Please try again\n"); //Retry
             }
         }
     }

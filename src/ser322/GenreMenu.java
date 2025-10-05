@@ -40,7 +40,7 @@ public class GenreMenu {
         }
     }
 
-    private void addGenre() {
+    public void addGenre() {
         String name = Utils.readNonEmptyOrCancel(in, "Genre Name");
         if (name == null) return;
 
