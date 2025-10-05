@@ -763,7 +763,7 @@ public class RelationshipMenu {
             System.out.println("(Operation cancelled)\n");
             return;
         }
-        if (s0.equalsIgnoreCase("list")) listBelongsTo(); // Assuming you have a listBelongsTo() function
+        if (s0.equalsIgnoreCase("list")) listBelongsTo(); //Use listBelongsTo() function
 
         String st = Utils.readNonEmptyOrCancel(in, "Song Title (to unlink)");
         if (st == null) return;

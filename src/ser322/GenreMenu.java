@@ -88,7 +88,7 @@ public class GenreMenu {
                             String input = in.nextLine().trim();
                             System.out.println();
                             if (input.equalsIgnoreCase("y")) {
-                                new SongMenu(conn, in).addSong(); // reuse your existing addSong method
+                                new SongMenu(conn, in).addSong(); // reuse existing addSong method
                             } else {
                                 System.out.println("Cannot link genre. Operation cancelled.\n");
                                 return;
