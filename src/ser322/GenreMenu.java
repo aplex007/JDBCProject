@@ -50,50 +50,61 @@ public class GenreMenu {
             int rows = ps.executeUpdate(); //Execute
             System.out.println(rows == 1 ? "Genre inserted.\n" : "No rows inserted.\n"); //User feedback
 
+            //Link to Has relation
+
             if (!new RelationshipMenu(conn, in).genreHasSong(name)) {
                 System.out.println("Genre does not have any songs linked.");
-                System.out.print("Do you want to link a song to this genre? (y/n): ");
-                String linkSong = in.nextLine().trim();
-                System.out.println();
 
-                if (linkSong.equalsIgnoreCase("y")) {
-                    String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link");
-                    if (songTitle == null) {
-                        System.out.println("Operation cancelled.\n");
-                        return;
-                    }
+                //Loop until valid entry
+                while (true) {
+                    System.out.print("Do you want to link a song to this genre? (y/n): ");
+                    String linkSong = in.nextLine().trim();
+                    System.out.println();
 
-                    String songDateStr = Utils.readNonEmptyOrCancel(in, "Song Release Date (YYYY-MM-DD)");
-                    if (songDateStr == null) {
-                        System.out.println("Operation cancelled.\n");
-                        return;
-                    }
-
-                    java.sql.Date songDate;
-                    try {
-                        songDate = java.sql.Date.valueOf(songDateStr);
-                    } catch (IllegalArgumentException e) {
-                        System.out.println("Invalid date format. Operation cancelled.\n");
-                        return;
-                    }
-
-                    // Ensure the song exists
-                    if (!new SongMenu(conn, in).songExists(songTitle, songDate)) {
-                        System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): ");
-                        String input = in.nextLine().trim();
-                        System.out.println();
-                        if (input.equalsIgnoreCase("y")) {
-                            new SongMenu(conn, in).addSong(); // reuse your existing addSong method
-                        } else {
-                            System.out.println("Cannot link genre. Operation cancelled.\n");
+                    if (linkSong.equalsIgnoreCase("y")) {
+                        String songTitle = Utils.readNonEmptyOrCancel(in, "Song Title to link");
+                        if (songTitle == null) {
+                            System.out.println("Operation cancelled.\n");
                             return;
                         }
-                    }
 
-                    // After ensuring existence, avoid duplicate linking
-                    if (!new RelationshipMenu(conn, in).genreHasSong(name)) {
-                        new RelationshipMenu(conn, in).linkBelongsTo(songTitle, songDate, name);
-                    }
+                        String songDateStr = Utils.readNonEmptyOrCancel(in, "Song Release Date (YYYY-MM-DD)");
+                        if (songDateStr == null) {
+                            System.out.println("Operation cancelled.\n");
+                            return;
+                        }
+
+                        java.sql.Date songDate;
+                        try {
+                            songDate = java.sql.Date.valueOf(songDateStr);
+                        } catch (IllegalArgumentException e) {
+                            System.out.println("Invalid date format. Operation cancelled.\n");
+                            return;
+                        }
+
+                        // Ensure the song exists
+                        if (!new SongMenu(conn, in).songExists(songTitle, songDate)) {
+                            System.out.print("Song '" + songTitle + "' not found. Do you want to add this song first? (y/n): ");
+                            String input = in.nextLine().trim();
+                            System.out.println();
+                            if (input.equalsIgnoreCase("y")) {
+                                new SongMenu(conn, in).addSong(); // reuse your existing addSong method
+                            } else {
+                                System.out.println("Cannot link genre. Operation cancelled.\n");
+                                return;
+                            }
+                        }
+
+                        // After ensuring existence, avoid duplicate linking
+                        if (!new RelationshipMenu(conn, in).genreHasSong(name)) {
+                            new RelationshipMenu(conn, in).linkBelongsTo(songTitle, songDate, name);
+                        }
+                        break;
+                    } else if (linkSong.equalsIgnoreCase("n")) {
+                        System.out.println("Chose not to link.");
+                        System.out.println();
+                        break;
+                    } else { System.out.println("Invalid choice. Please try again."); }
                 }
             }
         } catch (SQLException e) {
@@ -104,8 +115,14 @@ public class GenreMenu {
 
     private void editGenre() {
         //Update Genre row by PK (Name)
-        String oldName = Utils.readNonEmptyOrCancel(in, "Enter Genre Name to edit: "); //Prompt old name
-        if (oldName == null) return;
+        String oldName = null;
+        while (true) {
+            oldName = Utils.readNonEmptyOrCancel(in, "Enter Genre Name to edit (type 'list' to list all; or 'q' to cancel): "); //Prompt old name
+            if (oldName == null) return;
+            if (oldName.equalsIgnoreCase("list")) { listGenres(); continue; } //Show all genres then re-prompt
+            if (!oldName.isBlank()) { break; } //Got a non-empty name -> proceed
+            System.out.println("Value is required. Try again."); //Empty input -> re-prompt
+        }
 
         final String checkSql = "SELECT Name FROM Genre WHERE Name = ?"; //SQL to verify row exists
         String currentName = null;
