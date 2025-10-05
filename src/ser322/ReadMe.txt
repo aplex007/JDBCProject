@@ -309,7 +309,7 @@ Program Structure
   input validation, confirmation prompts, formatted display, and reusable SQL relationship linking.
 
 - Database Layer:
-  MySQL relational schema `Music Stream` with 9 normalized tables: Artist, Album, Song, Producer,
+  MySQL relational schema `Music Stream` with normalized tables: Artist, Album, Song, Producer,
   Genre, and relationship tables (ProducedBy, RecordedBy, PerformedBy, Has, BelongsTo).
 
 - JDBC Connectivity:
