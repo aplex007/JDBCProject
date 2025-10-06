@@ -221,7 +221,7 @@ public class SongMenu {
                             System.out.print("Album not found. Add it now? [y/N]: "); //Inline add prompt
                             String addNow = in.nextLine().trim();
                             if (addNow.equalsIgnoreCase("y") || addNow.equalsIgnoreCase("yes")) {
-                                new AlbumMenu(conn, in).addAlbum(); //Add album
+                                new AlbumMenu(conn, in).addAlbum(false); //Add album without entering Album's linking logic
                                 // Re-check existence after add
                                 try (PreparedStatement check = conn.prepareStatement(chkAlbum)) {
                                     check.setString(1, alTitle);
@@ -284,7 +284,7 @@ public class SongMenu {
                         System.out.print("Genre not found. Add it now? [y/N]: "); //Inline add prompt
                         String addNow = in.nextLine().trim();
                         if (addNow.equalsIgnoreCase("y") || addNow.equalsIgnoreCase("yes")) {
-                            new GenreMenu(conn, in).addGenre(); //Add genre
+                            new GenreMenu(conn, in).addGenre(false); //Add genre without entering Genre's linking logic
                             // Re-check existence after add
                             try (PreparedStatement check = conn.prepareStatement(chkGenre)) {
                                 check.setString(1, g);

@@ -37,7 +37,9 @@ public class ProducerMenu {
             }
         }
     }
-    public void addProducer() {
+    public void addProducer() { addProducer(true); }
+
+    public void addProducer(boolean runLinkWizard) {
         String name =  Utils.readNonEmptyOrCancel(in,"Producer Name");
         if (name == null) return;
 
@@ -47,7 +49,11 @@ public class ProducerMenu {
             ps.executeUpdate();
             System.out.println("Producer added.\n");
 
-            //Optional linkage to Album entity1
+            if (!runLinkWizard) {
+                return;
+            }
+
+            //Optional linkage to Album entity
             if(!new RelationshipMenu(conn, in).producerHasAlbum(name)){
                 System.out.println("Producer does not have an album linked.");
 
@@ -83,7 +89,7 @@ public class ProducerMenu {
                             String input = in.nextLine().trim();
                             System.out.println();
                             if (input.equalsIgnoreCase("y")) {
-                                new AlbumMenu(conn, in).addAlbum(); // adds Album and gives option to link in that function
+                                new AlbumMenu(conn, in).addAlbum(false); // adds Album without forcing user to enter Album's linking logic
                             } else {
                                 System.out.println("Cannot link producer. Operation cancelled.\n");
                                 return;

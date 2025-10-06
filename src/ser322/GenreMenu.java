@@ -40,7 +40,9 @@ public class GenreMenu {
         }
     }
 
-    public void addGenre() {
+    public void addGenre() { addGenre(true); }
+
+    public void addGenre(boolean runLinkWizard) {
         String name = Utils.readNonEmptyOrCancel(in, "Genre Name");
         if (name == null) return;
 
@@ -50,6 +52,9 @@ public class GenreMenu {
             int rows = ps.executeUpdate(); //Execute
             System.out.println(rows == 1 ? "Genre inserted.\n" : "No rows inserted.\n"); //User feedback
 
+            if (!runLinkWizard) {
+                return;
+            }
             //Link to Has relation
 
             if (!new RelationshipMenu(conn, in).genreHasSong(name)) {
@@ -88,7 +93,7 @@ public class GenreMenu {
                             String input = in.nextLine().trim();
                             System.out.println();
                             if (input.equalsIgnoreCase("y")) {
-                                new SongMenu(conn, in).addSong(); // reuse existing addSong method
+                                new SongMenu(conn, in).addSong(false); // add Song without entering Song's linking logic
                             } else {
                                 System.out.println("Cannot link genre. Operation cancelled.\n");
                                 return;

@@ -38,7 +38,9 @@ public class AlbumMenu {
         }
     }
 
-    public void addAlbum() { //INSERT Album row. User prompts for each section and option to quit during entry.
+    public void addAlbum() { addAlbum(true); }
+
+    public void addAlbum(boolean runLinkWizard) { //INSERT Album row. User prompts for each section and option to quit during entry.
         String title = Utils.readNonEmptyOrCancel(in, "Album Title");
         //Required Title or cancel
         if (title == null) return;
@@ -58,6 +60,11 @@ public class AlbumMenu {
             ps.setDate(2, releaseDate); //Bind ReleaseDate
             int rows = ps.executeUpdate();
             System.out.println(rows == 1 ? "Album inserted.\n" : "No rows inserted.\n"); //User feedback
+
+            //Checks whether to run linking logic
+            if (!runLinkWizard) {
+                return;
+            }
 
             //Add and/or link Producer
             if (!new RelationshipMenu(conn, in).albumHasProducer(title, releaseDate)) {
@@ -90,7 +97,7 @@ public class AlbumMenu {
                                 String input = in.nextLine().trim();
                                 System.out.println();
                                 if (input.equalsIgnoreCase("y")) {
-                                    new ProducerMenu(conn, in).addProducer(); // reuse existing addProducer method
+                                    new ProducerMenu(conn, in).addProducer(false); //add Producer without entering Producer's linking logic
                                 } else {
                                     System.out.println("Cannot link producer. Skipping producer link.\n"); // Changed: do not return; continue flow
                                 }
@@ -158,7 +165,7 @@ public class AlbumMenu {
                                 String input = in.nextLine().trim();
                                 System.out.println();
                                 if (input.equalsIgnoreCase("y")) {
-                                    new ArtistMenu(conn, in).addArtist(); // reuse existing addArtist method
+                                    new ArtistMenu(conn, in).addArtist(false); // add Artist without entering Artist's linking logic
                                 } else {
                                     System.out.println("Cannot link artist. Skipping artist link.\n"); // Changed: do not return; continue flow
                                 }
@@ -229,7 +236,7 @@ public class AlbumMenu {
                                 String input = in.nextLine().trim();
                                 System.out.println();
                                 if (input.equalsIgnoreCase("y")) {
-                                    new SongMenu(conn, in).addSong(); // reuse existing addSong method
+                                    new SongMenu(conn, in).addSong(false); // add Song without entering Song's linking logic
                                 } else {
                                     System.out.println("Cannot link song. Skipping song link.\n"); // Changed: do not return; continue flow
                                 }

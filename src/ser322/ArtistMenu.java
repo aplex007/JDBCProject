@@ -107,7 +107,7 @@ public class ArtistMenu {
                             String input = in.nextLine().trim();
                             System.out.println();
                             if (input.equalsIgnoreCase("y")) {
-                                new AlbumMenu(conn, in).addAlbum(); // adds Album and gives option to link in that function
+                                new AlbumMenu(conn, in).addAlbum(false); // adds Album without forcing user to enter Album's linking logic
                             } else {
                                 System.out.println("Cannot link artist. Operation cancelled.\n");
                                 return;
@@ -153,7 +153,7 @@ public class ArtistMenu {
                             String input = in.nextLine().trim(); //Read.
                             System.out.println(); //Space.
                             if (input.equalsIgnoreCase("y")) {
-                                new SongMenu(conn, in).addSong(false); //Run song wizard (may also link inside).
+                                new SongMenu(conn, in).addSong(false); //Run song wizard
                             } else {
                                 System.out.println("Cannot link artist. Operation cancelled.\n"); //Feedback.
                                 return; //Abort linking.
