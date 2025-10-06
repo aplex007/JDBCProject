@@ -91,7 +91,7 @@ public class ProducerMenu {
                         }
 
                         // Finally link producer to album if not already linked
-                        if (!new RelationshipMenu(conn, in).producerHasAlbum(albumTitle)) {
+                        if (!new RelationshipMenu(conn, in).albumHasProducer(albumTitle, albumDate, name)) {
                             new RelationshipMenu(conn, in).linkProducedBy(name, albumTitle, albumDate);
                         }
                         break;

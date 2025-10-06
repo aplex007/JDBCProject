@@ -96,7 +96,7 @@ public class GenreMenu {
                         }
 
                         // After ensuring existence, avoid duplicate linking
-                        if (!new RelationshipMenu(conn, in).genreHasSong(name)) {
+                        if (!new RelationshipMenu(conn, in).genreHasSong(name, songTitle, songDate)) {
                             new RelationshipMenu(conn, in).linkBelongsTo(songTitle, songDate, name);
                         }
                         break;

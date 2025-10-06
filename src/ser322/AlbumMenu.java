@@ -96,7 +96,7 @@ public class AlbumMenu {
                                 }
                             }
                             // Insert into ProducedBy table if not already added
-                            if (!new RelationshipMenu(conn, in).albumHasProducer(title, releaseDate)) {
+                            if (!new RelationshipMenu(conn, in).albumHasProducer(title, releaseDate, producerName)) {
                                 new RelationshipMenu(conn, in).linkProducedBy(producerName, title, releaseDate);
                             }
                         }
@@ -164,7 +164,7 @@ public class AlbumMenu {
                                 }
                             }
                             // Insert into RecordedBy table if not already linked
-                            if (!new RelationshipMenu(conn, in).albumHasArtist(title, releaseDate)) {
+                            if (!new RelationshipMenu(conn, in).albumHasArtist(title, releaseDate, artistName, artistDebut)) {
                                 new RelationshipMenu(conn, in).linkRecordedBy(artistName, artistDebut, title, releaseDate);
                             }
                         }
@@ -236,7 +236,7 @@ public class AlbumMenu {
                             }
 
                             // Insert into Has relationship table if not already linked
-                            if (!new RelationshipMenu(conn, in).albumHasSong(title, releaseDate)) {
+                            if (!new RelationshipMenu(conn, in).albumHasSong(title, releaseDate, songTitle, songDate)) {
                                 int trackNumber;
                                 System.out.println();
                                 while (true) {

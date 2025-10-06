@@ -39,7 +39,9 @@ public class SongMenu {
     }
 
     //Songs SQL methods
-    public void addSong() { //INSERT Song row. Primary composite key: Title + ReleaseDate. Optional: SongWriter, Duration.
+    public void addSong() { addSong(true); }
+
+    public void addSong(boolean runLinkWizard) { //INSERT Song row. Primary composite key: Title + ReleaseDate. Optional: SongWriter, Duration.
         String title = Utils.readNonEmptyOrCancel(in, "Song Title"); //Primary key part 1
         if (title == null) return;
 
@@ -80,6 +82,10 @@ public class SongMenu {
             System.err.println("SQL attempted: " + insertSong); //Show attempted SQL
             Utils.SqlErrorHandler(e); //Hints
             return; //Stop wizard on song insert failure
+        }
+
+        if (!runLinkWizard) {
+            return;
         }
 
         // --- Link to Artist (PerformedBy) ---
@@ -138,7 +144,7 @@ public class SongMenu {
                             }
                         }
 
-                        if (artistExists) { //Create link now that artist exists
+                        if (artistExists && !new RelationshipMenu(conn, in).artistHasSong(title, release, aStage, aDebut)) { //Create link if artist exists and no link established
                             final String insPB = "INSERT INTO PerformedBy (SongTitle, SongDate, ArtistName, ArtistDebut) VALUES (?, ?, ?, ?)"; //Link SQL
                             try (PreparedStatement ps = conn.prepareStatement(insPB)) { //Prepared statement
                                 ps.setString(1, title);  //Bind SongTitle
@@ -230,7 +236,7 @@ public class SongMenu {
                             }
                         }
 
-                        if (albumExists) { //Create link now that album exists
+                        if (albumExists && !new RelationshipMenu(conn, in).albumHasSong(alTitle, alRelease, title, release)) { //Create link if album exists and link not already established
                             final String insHas = "INSERT INTO Has (AlbumTitle, AlbumDate, SongTitle, SongDate, TrackNumber) VALUES (?, ?, ?, ?, ?)"; //Link SQL
                             try (PreparedStatement ps = conn.prepareStatement(insHas)) { //Prepared statement
                                 ps.setString(1, alTitle);   //Bind AlbumTitle
@@ -292,7 +298,7 @@ public class SongMenu {
                         }
                     }
 
-                    if (genreExists) { //Create link now that genre exists
+                    if (genreExists && !new RelationshipMenu(conn, in).genreHasSong(g, title, release)) { //Create link if genre exists and no link already established
                         final String insBelongs = "INSERT INTO BelongsTo (SongTitle, SongDate, GenreName) VALUES (?, ?, ?)"; //Tag SQL
                         try (PreparedStatement ps = conn.prepareStatement(insBelongs)) { //Prepared statement
                             ps.setString(1, title);   //Bind SongTitle

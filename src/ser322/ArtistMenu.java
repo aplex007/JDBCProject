@@ -115,7 +115,7 @@ public class ArtistMenu {
                         }
 
                         // Finally link artist to album if not already linked
-                        if (!new RelationshipMenu(conn, in).artistHasAlbum(stage, debut)) {
+                        if (!new RelationshipMenu(conn, in).albumHasArtist(albumTitle, albumDate, stage, debut)) {
                             new RelationshipMenu(conn, in).linkRecordedBy(stage, debut, albumTitle, albumDate);
                         }
                         break;
@@ -153,7 +153,7 @@ public class ArtistMenu {
                             String input = in.nextLine().trim(); //Read.
                             System.out.println(); //Space.
                             if (input.equalsIgnoreCase("y")) {
-                                new SongMenu(conn, in).addSong(); //Run song wizard (may also link inside).
+                                new SongMenu(conn, in).addSong(false); //Run song wizard (may also link inside).
                             } else {
                                 System.out.println("Cannot link artist. Operation cancelled.\n"); //Feedback.
                                 return; //Abort linking.
@@ -165,7 +165,7 @@ public class ArtistMenu {
                             System.out.println("Song still not found with Title='" + songTitle
                                     + "' and Date=" + songDate + ". It may have been created with a different date.\n"
                                     + "Link later via Relationships -> PerformedBy.\n"); //Guidance.
-                        } else if (!new RelationshipMenu(conn, in).artistHasSong(stage, debut)) { //Only link if still not linked
+                        } else if (!new RelationshipMenu(conn, in).artistHasSong(stage, debut, songTitle, songDate)) { //Only link if still not linked
                             new RelationshipMenu(conn, in).linkPerformedBy(stage, debut, songTitle, songDate); //Create link.
                         }
                         break;

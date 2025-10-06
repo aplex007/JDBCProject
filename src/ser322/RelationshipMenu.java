@@ -881,6 +881,21 @@ public class RelationshipMenu {
         }
     }
 
+    public boolean albumHasProducer(String title, java.sql.Date releaseDate, String producerName) {
+        final String sql = "SELECT 1 FROM ProducedBy WHERE AlbumTitle = ? AND AlbumDate = ? AND ProducerName = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, title);
+            ps.setDate(2, releaseDate);
+            ps.setString(3, producerName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
     public boolean albumHasArtist(String albumTitle, java.sql.Date releaseDate) {
         final String sql = "SELECT 1 FROM RecordedBy WHERE AlbumTitle = ? AND AlbumDate = ? LIMIT 1";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -895,6 +910,22 @@ public class RelationshipMenu {
         }
     }
 
+    public boolean albumHasArtist(String albumTitle, java.sql.Date releaseDate, String artistName, java.sql.Date artistDebut) {
+        final String sql = "SELECT 1 FROM RecordedBy WHERE AlbumTitle = ? AND AlbumDate = ? AND ArtistName = ? AND ArtistDebut = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, releaseDate);
+            ps.setString(3, artistName);
+            ps.setDate(4, artistDebut);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
     public boolean albumHasSong(String albumTitle, java.sql.Date albumDate) {
         final String sql = "SELECT 1 FROM Has WHERE AlbumTitle = ? AND AlbumDate = ? LIMIT 1";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -902,6 +933,22 @@ public class RelationshipMenu {
             ps.setDate(2, albumDate);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next(); // true if at least one linked song exists
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
+    public boolean albumHasSong(String albumTitle, java.sql.Date albumDate, String songTitle, java.sql.Date songRelease) {
+        final String sql = "SELECT 1 FROM Has WHERE AlbumTitle = ? AND AlbumDate = ? AND SongTitle = ? AND SongDate = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, albumTitle);
+            ps.setDate(2, albumDate);
+            ps.setString(3, songTitle);
+            ps.setDate(4, songRelease);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
             }
         } catch (SQLException e) {
             Utils.SqlErrorHandler(e);
@@ -950,10 +997,41 @@ public class RelationshipMenu {
         }
     }
 
+    public boolean artistHasSong(String stageName, java.sql.Date artistDebut, String songTitle, java.sql.Date songRelease) {
+        final String sql = "SELECT 1 FROM PerformedBy WHERE ArtistName = ? AND ArtistDebut = ? AND SongTitle = ? AND SongDate = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, stageName);
+            ps.setDate(2, artistDebut);
+            ps.setString(3, songTitle);
+            ps.setDate(4, songRelease);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
     public boolean genreHasSong(String genreName) {
         final String sql = "SELECT 1 FROM BelongsTo WHERE GenreName = ? LIMIT 1";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, genreName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            Utils.SqlErrorHandler(e);
+            return false;
+        }
+    }
+
+    public boolean genreHasSong(String genreName, String songTitle, java.sql.Date songReleaseDate) {
+        final String sql = "SELECT 1 FROM BelongsTo WHERE GenreName = ? AND SongTitle = ? AND SongDate = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, genreName);
+            ps.setString(2, songTitle);
+            ps.setDate(3, songReleaseDate);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
