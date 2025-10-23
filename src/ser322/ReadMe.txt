@@ -258,7 +258,7 @@
  * set "JAR=C:\full\path\to\mysql-connector-j-9.2.0.jar"
  *
  * if not exist out mkdir out
- * javac -cp ".;%JAR%" -d out "src\ser322\MusicStreamCLI.java"
+ * javac -cp ".;%JAR%" -d out "src\ser322\*.java"
  *
  * Run (Windows CMD) — Option A: WITHOUT default schema (set it in-app via Utilities → Use schema)
  * java -cp "out;%JAR%" ^
@@ -279,7 +279,7 @@
  * Build + Run (one-liner, with default schema):
  * set "JAR=%CD%\lib\mysql-connector-j-9.2.0.jar" & ^
  * if not exist out mkdir out & ^
- * javac -cp ".;%JAR%" -d out "src\ser322\MusicStreamCLI.java" & ^
+ * javac -cp ".;%JAR%" -d out "src\ser322\*.java" & ^
  * java -cp "out;%JAR%" ser322.MusicStreamCLI jdbc:mysql://localhost:3306/Music%20Stream <DB_USER> "<DB_PASSWORD>" com.mysql.cj.jdbc.Driver
  *
  * Examples:
